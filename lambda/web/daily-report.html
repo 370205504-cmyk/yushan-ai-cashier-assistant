@@ -31,6 +31,16 @@
       border-radius: 8px;
       cursor: pointer;
     }
+    .store-select {
+      background: rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: white;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .store-select option { color: #333; }
     .container { max-width: 900px; margin: 0 auto; padding: 20px; }
     .card {
       background: white;
@@ -147,6 +157,9 @@
   <div class="navbar">
     <h1>📊 AI经营日报</h1>
     <div class="user-info">
+      <select class="store-select" id="store-select" onchange="switchStore()">
+        <option value="">加载中...</option>
+      </select>
       <span class="store-name" id="store-name">加载中...</span>
       <button class="logout-btn" onclick="logout()">退出</button>
     </div>
@@ -288,7 +301,34 @@
       // 实时计算客单价
       document.getElementById('revenue').addEventListener('input', calcAvgTicket);
       document.getElementById('customerCount').addEventListener('input', calcAvgTicket);
+      
+      // 加载门店信息
+      loadStoreInfo();
     });
+
+    // 加载门店信息
+    function loadStoreInfo() {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      if (user.storeId && user.storeName) {
+        document.getElementById('store-name').textContent = user.storeName;
+        
+        // 设置门店选择器
+        const select = document.getElementById('store-select');
+        select.innerHTML = `<option value="${user.storeId}">${user.storeName}</option>`;
+        select.value = user.storeId;
+      }
+    }
+
+    // 切换门店
+    function switchStore() {
+      const storeId = document.getElementById('store-select').value;
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      user.storeId = storeId;
+      localStorage.setItem('user', JSON.stringify(user));
+      
+      // 重新加载数据
+      loadOverview();
+    }
 
     // 检查登录状态
     function checkAuth() {

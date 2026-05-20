@@ -21,9 +21,11 @@ app.use(express.static(path.join(__dirname, 'web')));
 // 路由
 const dailyReportRoutes = require('./routes/daily-report');
 const authRoutes = require('./routes/auth-simple');
+const storeRoutes = require('./routes/store');
 
 app.use('/api/v1/daily-report', dailyReportRoutes);
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/store', storeRoutes);
 
 // 页面路由
 app.get('/', (req, res) => res.redirect('/login'));

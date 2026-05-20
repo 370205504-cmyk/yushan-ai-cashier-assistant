@@ -36,6 +36,7 @@ const devSkillsRoutes = require('./routes/dev-skills');
 const skillManagerRoutes = require('./routes/skill-manager');
 const dailyReportRoutes = require('./routes/daily-report');
 const authSimpleRoutes = require('./routes/auth-simple');
+const storeRoutes = require('./routes/store');
 
 const { apiLimiter, helmetConfig, corsConfig, inputSanitize, xssProtection, ipProtection, csrfProtection, agentLimiter } = require('./middleware/security');
 const { requireAdmin, requireAuth } = require('./middleware/auth');

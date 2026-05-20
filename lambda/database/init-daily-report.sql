@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS stores (
   name VARCHAR(100) NOT NULL,
   address VARCHAR(200),
   phone VARCHAR(20),
-  owner_name VARCHAR(50),
+  owner_id INTEGER,
   business_type VARCHAR(50) DEFAULT 'restaurant',
   created_at DATETIME DEFAULT (datetime('now', 'localtime'))
 );
