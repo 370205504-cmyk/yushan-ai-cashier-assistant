@@ -1,267 +1,240 @@
+/**
+ * 用户认证服务
+ * 简化版：支持注册、登录、JWT token
+ */
+
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { v4: uuidv4 } = require('uuid');
 const db = require('../database/db');
-const winston = require('winston');
+const logger = require('../utils/logger');
 
-const logger = winston.createLogger({
-  level: 'info',
-  format: winston.format.combine(winston.format.timestamp(), winston.format.json()),
-  transports: [new winston.transports.File({ filename: 'logs/auth.log' })]
-});
-
-const MAX_LOGIN_ATTEMPTS = 5;
-const LOCK_DURATION_MINUTES = 30;
-const TOKEN_EXPIRY = '2h';
+const JWT_SECRET = process.env.JWT_SECRET || 'yushan-secret-key-change-in-production';
+const JWT_EXPIRES = '7d';
 
 class AuthService {
-  async register(phone, password, nickname = '') {
+  /**
+   * 用户注册
+   */
+  async register({ username, password, storeName, phone }) {
     try {
-      const existing = await db.query('SELECT id FROM users WHERE phone = ?', [phone]);
-      if (existing.length > 0) {
-        return { success: false, message: '该手机号已注册' };
+      // 参数校验
+      if (!username || !password) {
+        return { success: false, message: '用户名和密码必填' };
+      }
+      if (password.length < 6) {
+        return { success: false, message: '密码至少6位' };
       }
 
-      const passwordHash = await bcrypt.hash(password, 10);
-      const result = await db.query(
-        'INSERT INTO users (phone, password_hash, nickname, password_changed) VALUES (?, ?, ?, 1)',
-        [phone, passwordHash, nickname || `用户${phone.slice(-4)}`]
+      // 检查用户名是否已存在
+      const existing = await db.query(
+        'SELECT id FROM users WHERE username = ?',
+        [username]
+      );
+      if (existing.length > 0) {
+        return { success: false, message: '用户名已存在' };
+      }
+
+      // 创建门店
+      const storeId = 'store_' + Date.now();
+      await db.query(
+        'INSERT INTO stores (id, name, phone) VALUES (?, ?, ?)',
+        [storeId, storeName || username + '的餐厅', phone || '']
       );
 
-      const token = this.generateToken(result.insertId);
-      await this.addPoints(result.insertId, 100, '注册奖励');
+      // 加密密码
+      const passwordHash = await bcrypt.hash(password, 10);
 
-      logger.info(`用户注册成功: ${phone}`);
+      // 创建用户
+      const result = await db.query(
+        'INSERT INTO users (username, password_hash, role, store_id) VALUES (?, ?, ?, ?)',
+        [username, passwordHash, 'owner', storeId]
+      );
+
+      // 生成token
+      const token = this.generateToken({
+        userId: result.insertId,
+        username,
+        role: 'owner',
+        storeId
+      });
+
       return {
         success: true,
         message: '注册成功',
-        userId: result.insertId,
-        token
+        token,
+        user: {
+          id: result.insertId,
+          username,
+          role: 'owner',
+          storeId,
+          storeName: storeName || username + '的餐厅'
+        }
       };
     } catch (error) {
       logger.error('注册失败:', error);
-      throw error;
+      return { success: false, message: '注册失败: ' + error.message };
     }
   }
 
-  async login(phone, password) {
+  /**
+   * 用户登录
+   */
+  async login({ username, password }) {
     try {
-      const users = await db.query('SELECT * FROM users WHERE phone = ?', [phone]);
+      if (!username || !password) {
+        return { success: false, message: '用户名和密码必填' };
+      }
+
+      // 查询用户
+      const users = await db.query(
+        `SELECT u.*, s.name as store_name 
+         FROM users u 
+         LEFT JOIN stores s ON u.store_id = s.id 
+         WHERE u.username = ?`,
+        [username]
+      );
+
       if (users.length === 0) {
-        return { success: false, message: '用户不存在' };
+        return { success: false, message: '用户名或密码错误' };
       }
 
       const user = users[0];
-      
-      if (user.locked_until && new Date(user.locked_until) > new Date()) {
-        const minutesLeft = Math.ceil((new Date(user.locked_until) - new Date()) / 60000);
-        return { 
-          success: false, 
-          message: `账户已被锁定，请${minutesLeft}分钟后重试`,
-          locked: true,
-          lockedUntil: user.locked_until
-        };
+
+      // 验证密码
+      const isValid = await bcrypt.compare(password, user.password_hash);
+      if (!isValid) {
+        return { success: false, message: '用户名或密码错误' };
       }
 
-      if (user.status === 'banned') {
-        return { success: false, message: '账号已被禁用' };
-      }
-
-      const validPassword = await bcrypt.compare(password, user.password_hash);
-      if (!validPassword) {
-        const attempts = (user.login_attempts || 0) + 1;
-        const lockedUntil = attempts >= MAX_LOGIN_ATTEMPTS 
-          ? new Date(Date.now() + LOCK_DURATION_MINUTES * 60 * 1000) 
-          : null;
-        
-        await db.query(
-          'UPDATE users SET login_attempts = ?, locked_until = ? WHERE id = ?',
-          [attempts, lockedUntil, user.id]
-        );
-
-        logger.warn(`登录失败: ${phone}, 尝试次数: ${attempts}`);
-        
-        if (lockedUntil) {
-          return { 
-            success: false, 
-            message: `密码错误次数过多，账户已锁定${LOCK_DURATION_MINUTES}分钟`,
-            locked: true,
-            lockedUntil
-          };
-        }
-        
-        return { 
-          success: false, 
-          message: `密码错误，剩余${MAX_LOGIN_ATTEMPTS - attempts}次机会` 
-        };
-      }
-
-      if (user.login_attempts > 0 || user.locked_until) {
-        await db.query(
-          'UPDATE users SET login_attempts = 0, locked_until = NULL WHERE id = ?',
-          [user.id]
-        );
-      }
-      
+      // 更新最后登录时间
       await db.query(
-        'UPDATE users SET last_login = NOW(), login_attempts = 0, locked_until = NULL WHERE id = ?',
+        'UPDATE users SET last_login = datetime("now", "localtime") WHERE id = ?',
         [user.id]
       );
 
-      const token = this.generateToken(user.id, user.role);
-      logger.info(`用户登录: ${phone}`);
+      // 生成token
+      const token = this.generateToken({
+        userId: user.id,
+        username: user.username,
+        role: user.role,
+        storeId: user.store_id
+      });
 
       return {
         success: true,
         message: '登录成功',
         token,
-        user: this.sanitizeUser(user),
-        requirePasswordChange: user.password_changed === 0
+        user: {
+          id: user.id,
+          username: user.username,
+          role: user.role,
+          storeId: user.store_id,
+          storeName: user.store_name
+        }
       };
     } catch (error) {
       logger.error('登录失败:', error);
-      throw error;
+      return { success: false, message: '登录失败: ' + error.message };
     }
   }
 
-  async wechatLogin(openid, nickname = '', avatar = '') {
-    try {
-      let users = await db.query('SELECT * FROM users WHERE wechat_openid = ?', [openid]);
-
-      if (users.length === 0) {
-        const result = await db.query(
-          'INSERT INTO users (wechat_openid, nickname, avatar) VALUES (?, ?, ?)',
-          [openid, nickname || '微信用户', avatar]
-        );
-        await this.addPoints(result.insertId, 100, '注册奖励');
-        users = await db.query('SELECT * FROM users WHERE id = ?', [result.insertId]);
-      }
-
-      const user = users[0];
-      const token = this.generateToken(user.id, user.role);
-      logger.info(`微信登录: ${openid}`);
-
-      return {
-        success: true,
-        message: '登录成功',
-        token,
-        user: this.sanitizeUser(user)
-      };
-    } catch (error) {
-      logger.error('微信登录失败:', error);
-      throw error;
-    }
-  }
-
-  async getUserInfo(userId) {
-    const users = await db.query('SELECT * FROM users WHERE id = ?', [userId]);
-    if (users.length === 0) {
-      return { success: false, message: '用户不存在' };
-    }
-    return { success: true, user: this.sanitizeUser(users[0]) };
-  }
-
-  async updateUser(userId, data) {
-    const allowedFields = ['nickname', 'avatar', 'contact_phone', 'address'];
-    const updates = [];
-    const values = [];
-
-    for (const field of allowedFields) {
-      if (data[field] !== undefined) {
-        updates.push(`${field} = ?`);
-        values.push(data[field]);
-      }
-    }
-
-    if (updates.length === 0) {
-      return { success: false, message: '没有可更新的字段' };
-    }
-
-    values.push(userId);
-    await db.query(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`, values);
-    return { success: true, message: '更新成功' };
-  }
-
-  async changePassword(userId, oldPassword, newPassword) {
-    try {
-      const users = await db.query('SELECT password_hash, password_changed FROM users WHERE id = ?', [userId]);
-      if (users.length === 0) {
-        return { success: false, message: '用户不存在' };
-      }
-
-      const user = users[0];
-      
-      if (user.password_changed === 0 && oldPassword) {
-        return { 
-          success: false, 
-          message: '首次修改密码不需要验证原密码' 
-        };
-      }
-      
-      if (user.password_changed === 1 || oldPassword) {
-        const validPassword = await bcrypt.compare(oldPassword, user.password_hash);
-        if (!validPassword) {
-          return { success: false, message: '原密码错误' };
-        }
-      }
-
-      const newHash = await bcrypt.hash(newPassword, 10);
-      await db.query(
-        'UPDATE users SET password_hash = ?, password_changed = 1, last_password_change = NOW() WHERE id = ?', 
-        [newHash, userId]
-      );
-      
-      logger.info(`用户修改密码: userId=${userId}`);
-      return { success: true, message: '密码修改成功' };
-    } catch (error) {
-      logger.error('修改密码失败:', error);
-      throw error;
-    }
-  }
-
-  async addPoints(userId, points, description = '') {
-    await db.transaction(async (connection) => {
-      await connection.query('UPDATE users SET points = points + ? WHERE id = ?', [points, userId]);
-      const [users] = await connection.query('SELECT points FROM users WHERE id = ?', [userId]);
-      await connection.query(
-        'INSERT INTO points_log (user_id, type, points, balance, description) VALUES (?, ?, ?, ?, ?)',
-        [userId, 'earn', points, users[0].points, description]
-      );
-    });
-  }
-
-  async getPointsHistory(userId, page = 1, pageSize = 20) {
-    const offset = (page - 1) * pageSize;
-    const logs = await db.query(
-      'SELECT * FROM points_log WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?',
-      [userId, pageSize, offset]
-    );
-    const [{ total }] = await db.query('SELECT COUNT(*) as total FROM points_log WHERE user_id = ?', [userId]);
-    return { success: true, logs, total, page, pageSize };
-  }
-
-  generateToken(userId, role = 'user') {
-    const secret = process.env.JWT_SECRET || 'yushan-ai-cashier-jwt-secret-key';
-    return jwt.sign(
-      { userId, role, iat: Math.floor(Date.now() / 1000) }, 
-      secret, 
-      { expiresIn: TOKEN_EXPIRY }
-    );
-  }
-
+  /**
+   * 验证token
+   */
   verifyToken(token) {
     try {
-      const secret = process.env.JWT_SECRET || 'yushan-ai-cashier-jwt-secret-key';
-      return jwt.verify(token, secret);
+      return jwt.verify(token, JWT_SECRET);
     } catch (error) {
-      logger.warn('Token验证失败:', error.message);
       return null;
     }
   }
 
-  sanitizeUser(user) {
-    const { password_hash, ...sanitized } = user;
-    return sanitized;
+  /**
+   * 生成token
+   */
+  generateToken(payload) {
+    return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES });
+  }
+
+  /**
+   * 修改密码
+   */
+  async changePassword(userId, { oldPassword, newPassword }) {
+    try {
+      if (!oldPassword || !newPassword) {
+        return { success: false, message: '原密码和新密码必填' };
+      }
+      if (newPassword.length < 6) {
+        return { success: false, message: '新密码至少6位' };
+      }
+
+      // 查询用户
+      const users = await db.query(
+        'SELECT password_hash FROM users WHERE id = ?',
+        [userId]
+      );
+
+      if (users.length === 0) {
+        return { success: false, message: '用户不存在' };
+      }
+
+      // 验证原密码
+      const isValid = await bcrypt.compare(oldPassword, users[0].password_hash);
+      if (!isValid) {
+        return { success: false, message: '原密码错误' };
+      }
+
+      // 更新密码
+      const newHash = await bcrypt.hash(newPassword, 10);
+      await db.query(
+        'UPDATE users SET password_hash = ? WHERE id = ?',
+        [newHash, userId]
+      );
+
+      return { success: true, message: '密码修改成功' };
+    } catch (error) {
+      logger.error('修改密码失败:', error);
+      return { success: false, message: '修改失败: ' + error.message };
+    }
+  }
+
+  /**
+   * 获取用户信息
+   */
+  async getUserInfo(userId) {
+    try {
+      const users = await db.query(
+        `SELECT u.id, u.username, u.role, u.store_id, u.created_at, u.last_login,
+                s.name as store_name, s.address, s.phone
+         FROM users u
+         LEFT JOIN stores s ON u.store_id = s.id
+         WHERE u.id = ?`,
+        [userId]
+      );
+
+      if (users.length === 0) {
+        return { success: false, message: '用户不存在' };
+      }
+
+      const user = users[0];
+      return {
+        success: true,
+        user: {
+          id: user.id,
+          username: user.username,
+          role: user.role,
+          storeId: user.store_id,
+          storeName: user.store_name,
+          storeAddress: user.address,
+          storePhone: user.phone,
+          createdAt: user.created_at,
+          lastLogin: user.last_login
+        }
+      };
+    } catch (error) {
+      logger.error('获取用户信息失败:', error);
+      return { success: false, message: error.message };
+    }
   }
 }
 
