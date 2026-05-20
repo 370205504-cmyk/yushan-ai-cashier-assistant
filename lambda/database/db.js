@@ -18,20 +18,14 @@ const SQL_INJECTION_PATTERNS = [
   /(['"])\s*OR\s*\1.*--/gi,
   /(['"])\s*AND\s*\1.*--/gi,
   /UNION\s+SELECT/gi,
-  /INSERT\s+INTO/gi,
-  /UPDATE.*SET/gi,
-  /DELETE\s+FROM/gi,
   /DROP\s+(TABLE|DATABASE)/gi,
   /TRUNCATE\s+TABLE/gi,
   /EXEC\s+(\(|UTE|XP_)/gi,
   /SP_(EXECUTE|OACREATE)/gi,
   /xp_cmdshell/gi,
-  /0x[0-9a-fA-F]+/g,
   /\b(OR|AND)\b\s*[0-9]+\s*=\s*[0-9]+/gi,
   /\b(OR|AND)\b\s*'[^']*'\s*=\s*'[^']*'/gi,
-  /--.*$/gm,
-  /\/\*.*\*\//g,
-  /;.*--/g
+  /;\s*--/g
 ];
 
 const ALLOWED_SQL_COMMANDS = [

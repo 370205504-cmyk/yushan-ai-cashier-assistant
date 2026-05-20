@@ -244,6 +244,7 @@
           <div class="analysis-content"></div>
         </div>
         <button class="btn btn-secondary" style="margin-top: 16px;" onclick="copyReport()">📋 复制到微信</button>
+        <button class="btn btn-secondary" style="margin-top: 16px;" onclick="openSharePage()">🖼️ 生成分享图</button>
       </div>
     </div>
 
@@ -541,6 +542,20 @@
     function copyReport() {
       const text = document.getElementById('analysis-content').innerText;
       navigator.clipboard.writeText(text).then(() => alert('已复制，可粘贴到微信群'));
+    }
+
+    // 打开分享页面
+    function openSharePage() {
+      const date = document.getElementById('date').value;
+      if (!date) { alert('请先保存数据'); return; }
+      
+      // 先确保数据已保存
+      saveData().then(() => {
+        // 打开分享HTML页面
+        const token = localStorage.getItem('token');
+        const shareUrl = `/api/v1/daily-report/share-html?date=${date}`;
+        window.open(shareUrl, '_blank');
+      });
     }
 
     // 格式化数字

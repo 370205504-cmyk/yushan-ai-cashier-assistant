@@ -6,6 +6,7 @@
 const express = require('express');
 const router = express.Router();
 const dailyReportService = require('../services/dailyReportService');
+const reportImageService = require('../services/reportImageService');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 
 /**
@@ -168,6 +169,57 @@ router.get('/export', async (req, res) => {
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename=daily-report-${storeId}.csv`);
     res.send('\uFEFF' + csvRows.join('\n')); // BOM for Excel
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * GET /api/v1/daily-report/share-html
+ * 生成可分享的日报HTML（用于截图）
+ */
+router.get('/share-html', async (req, res) => {
+  try {
+    const storeId = req.query.storeId || 'default';
+    const date = req.query.date || new Date().toISOString().split('T')[0];
+    
+    // 获取数据
+    const result = await dailyReportService.analyzeDaily(storeId, date);
+    if (!result.success) {
+      return res.status(404).json({ success: false, message: result.message });
+    }
+
+    const data = result.data;
+    const trend = data.trends?.dayOverDay;
+    const trendValue = trend && trend !== '无对比数据' 
+      ? parseFloat(trend.replace(/[+%]/g, ''))
+      : 0;
+
+    // 获取门店名称
+    let storeName = '我的餐厅';
+    try {
+      const users = require('../services/authService');
+      const userInfo = await users.getUserInfo(req.user?.userId);
+      if (userInfo.success) {
+        storeName = userInfo.user.storeName || storeName;
+      }
+    } catch (e) {}
+
+    const imageData = {
+      storeName,
+      date: result.data.date,
+      revenue: result.data.revenue,
+      customerCount: result.data.customer_count,
+      avgTicket: result.data.avg_ticket,
+      grossMargin: result.data.gross_margin,
+      trend: trendValue,
+      topDishes: result.data.top_dishes || [],
+      analysis: result.data.ai_analysis || '',
+      generatedAt: new Date().toLocaleString('zh-CN')
+    };
+
+    const html = reportImageService.generateHTML(imageData);
+    res.send(html);
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
