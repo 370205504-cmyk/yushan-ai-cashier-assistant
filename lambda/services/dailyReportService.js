@@ -6,6 +6,7 @@
 const db = require('../database/db');
 const llmService = require('./llm-service');
 const logger = require('../utils/logger');
+const validator = require('./dataValidator');
 
 class DailyReportService {
   constructor() {
@@ -29,6 +30,12 @@ class DailyReportService {
    */
   async saveDailyData(data) {
     try {
+      // 数据校验
+      const validation = validator.validateDailyReport(data);
+      if (!validation.valid) {
+        return { success: false, message: validation.errors[0], errors: validation.errors };
+      }
+
       const {
         storeId = 'default',
         date,
