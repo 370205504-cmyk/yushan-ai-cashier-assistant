@@ -1,226 +1,201 @@
-#!/usr/bin/env node
 /**
- * 演示数据导入脚本
- * 使用方法：node import-data.js
+ * Demo数据导入脚本
  */
 
-const mysql = require('mysql2/promise');
+const db = require('../database/db');
 const fs = require('fs');
 const path = require('path');
 
-console.log('🚀 开始导入演示数据...\n');
-
-// 加载环境变量
-require('dotenv').config({ path: path.join(__dirname, '../.env') });
-
-const dbConfig = {
-  host: process.env.DB_HOST || 'localhost',
-  port: process.env.DB_PORT || 3306,
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'yushan_restaurant',
-  charset: 'utf8mb4'
-};
-
-console.log('📊 数据库配置：');
-console.log(`  Host: ${dbConfig.host}`);
-console.log(`  Database: ${dbConfig.database}\n`);
-
-// 演示门店数据
-const stores = [
-  {
-    name: '雨姗AI收银助手创味菜 - 旗舰店',
-    short_name: '旗舰店',
-    district: '县',
-    area: '县中心商业区',
-    address: '河南省商丘市县府前路188号',
-    phone: '0370-628-9999',
-    business_hours: '09:00-22:00',
-    lat: 34.2334,
-    lng: 116.1298,
-    features: JSON.stringify(['旗舰店', '面积最大', '菜品最全', 'VIP包间', '支持婚宴', 'WiFi覆盖', '打印服务']),
-    table_count: 35,
-    has_wifi: 1,
-    wifi_name: 'XYYP_005_VIP',
-    wifi_password: '99999999',
-    has_parking: 1,
-    parking_info: '免费停车场，车位充足',
-    can_deliver: 1,
-    delivery_range: 6,
-    can_reserve: 1,
-    has_printer: 1,
-    printer_model: '爱普生 TM-T82X',
-    has_self_order: 1,
-    rating: 4.9,
-    status: 'active',
-    is_default: 1,
-    sort_order: 1
-  },
-  {
-    name: '雨姗AI收银助手创味菜 - 县城中心店',
-    short_name: '中心店',
-    district: '县',
-    area: '县中心商业区',
-    address: '河南省商丘市县县城中路128号',
-    phone: '0370-628-8888',
-    business_hours: '09:00-21:00',
-    lat: 34.2311,
-    lng: 116.1315,
-    features: JSON.stringify(['招牌店', '菜品最全', '有包间', '支持外卖', 'WiFi覆盖', '打印服务']),
-    table_count: 25,
-    has_wifi: 1,
-    wifi_name: 'XYYP_001_Guest',
-    wifi_password: '88888888',
-    has_parking: 1,
-    parking_info: '免费停车场',
-    can_deliver: 1,
-    delivery_range: 5,
-    can_reserve: 1,
-    has_printer: 1,
-    printer_model: '爱普生 TM-T82X',
-    has_self_order: 1,
-    rating: 4.8,
-    status: 'active',
-    is_default: 0,
-    sort_order: 2
-  }
-];
-
-// 门店设置数据
-const storeSettings = [
-  { key: 'power_bank_available', value: '1', desc: '是否有充电宝' },
-  { key: 'power_bank_brand', value: '街电', desc: '充电宝品牌' },
-  { key: 'pet_friendly', value: '0', desc: '是否允许宠物' },
-  { key: 'kids_friendly', value: '1', desc: '是否提供儿童服务' },
-  { key: 'kids_high_chair', value: '1', desc: '是否有儿童椅' },
-  { key: 'invoice_available', value: '1', desc: '是否可开发票' },
-  { key: 'invoice_type', value: '增值税普通发票', desc: '发票类型' },
-  { key: 'takeout_available', value: '1', desc: '是否支持打包' },
-  { key: 'takeout_fee', value: '0', desc: '打包费' },
-  { key: 'minimum_order', value: '20', desc: '最低起送价' },
-  { key: 'delivery_fee', value: '3', desc: '配送费' }
-];
-
-// 活动公告数据
-const announcements = [
-  {
-    title: '开业优惠',
-    content: '雨姗AI收银助手创味菜旗舰店开业啦！全场8.8折，满100送20优惠券，欢迎光临！',
-    type: 'promotion',
-    start_time: new Date().toISOString().split('T')[0],
-    end_time: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    is_active: 1,
-    sort_order: 1
-  },
-  {
-    title: '温馨提示',
-    content: '尊敬的顾客，本店提供免费WiFi和充电宝服务，WiFi密码：88888888',
-    type: 'notice',
-    start_time: null,
-    end_time: null,
-    is_active: 1,
-    sort_order: 2
-  },
-  {
-    title: '会员日活动',
-    content: '每周三会员日，会员消费双倍积分，更有专属优惠！',
-    type: 'activity',
-    start_time: new Date().toISOString().split('T')[0],
-    end_time: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    is_active: 1,
-    sort_order: 3
-  }
-];
-
-async function importData() {
-  let connection;
+async function importDemoData() {
+  console.log('🎯 开始导入Demo数据...');
+  
   try {
-    connection = await mysql.createConnection(dbConfig);
-    console.log('✅ 数据库连接成功\n');
-
-    // 导入门店数据
-    console.log('📋 导入门店数据...');
-    for (const store of stores) {
-      const [result] = await connection.execute(`
-        INSERT INTO stores (
-          name, short_name, district, area, address, phone, business_hours,
-          lat, lng, features, table_count, has_wifi, wifi_name, wifi_password,
-          has_parking, parking_info, can_deliver, delivery_range,
-          can_reserve, has_printer, printer_model, has_self_order,
-          rating, status, is_default, sort_order
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON DUPLICATE KEY UPDATE updated_at = NOW()
-      `, [
-        store.name, store.short_name, store.district, store.area, store.address,
-        store.phone, store.business_hours, store.lat, store.lng, store.features,
-        store.table_count, store.has_wifi, store.wifi_name, store.wifi_password,
-        store.has_parking, store.parking_info, store.can_deliver, store.delivery_range,
-        store.can_reserve, store.has_printer, store.printer_model, store.has_self_order,
-        store.rating, store.status, store.is_default, store.sort_order
-      ]);
-      console.log(`  ✅ ${store.name}`);
-    }
-
-    // 获取已插入的门店ID
-    const [storeRows] = await connection.execute('SELECT id, name FROM stores ORDER BY id ASC');
-    const storeIds = storeRows.map(s => s.id);
-    console.log(`\n🆔 门店ID: ${storeIds.join(', ')}\n`);
-
-    // 导入门店设置
-    console.log('⚙️  导入门店设置...');
-    for (let i = 0; i < storeIds.length; i++) {
-      const storeId = storeIds[i];
-      for (const setting of storeSettings) {
-        await connection.execute(`
-          INSERT INTO store_settings (store_id, setting_key, setting_value, description)
-          VALUES (?, ?, ?, ?)
-          ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value), updated_at = NOW()
-        `, [storeId, setting.key, setting.value, setting.desc]);
+    // 1. 创建演示门店数据
+    console.log('📦 导入门店数据...');
+    const demoStores = [
+      {
+        id: 'store_001',
+        name: '雨姗餐厅（总店）',
+        name_en: 'Yushan Restaurant (Main)',
+        address: '北京市朝阳区建国路88号',
+        phone: '010-88888888',
+        business_hours: '10:00-22:00',
+        status: 'active',
+        is_default: 1,
+        sort_order: 1,
+        business_type: 'restaurant',
+        description: '雨姗AI收银助手示范门店'
+      },
+      {
+        id: 'store_002',
+        name: '雨姗餐厅（分店）',
+        name_en: 'Yushan Restaurant (Branch)',
+        address: '北京市海淀区中关村大街1号',
+        phone: '010-66666666',
+        business_hours: '09:00-21:00',
+        status: 'active',
+        is_default: 0,
+        sort_order: 2,
+        business_type: 'restaurant',
+        description: '第二家分店'
       }
-      console.log(`  ✅ 门店 ${storeIds[i]} 设置`);
+    ];
+
+    for (const store of demoStores) {
+      try {
+        const existing = await db.query('SELECT id FROM stores WHERE id = ?', [store.id]);
+        if (existing.length === 0) {
+          await db.query(
+            `INSERT INTO stores (id, name, name_en, address, phone, business_hours, status, is_default, sort_order, business_type, description)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [store.id, store.name, store.name_en, store.address, store.phone, store.business_hours, store.status, store.is_default, store.sort_order, store.business_type, store.description]
+          );
+          console.log(`  ✅ 门店 ${store.name}`);
+        } else {
+          console.log(`  ℹ️  门店 ${store.name} 已存在`);
+        }
+      } catch (e) {
+        console.error(`  ❌ 门店 ${store.name}:`, e.message);
+      }
     }
 
-    // 导入活动公告
-    console.log('\n📢 导入活动公告...');
-    for (const announcement of announcements) {
-      await connection.execute(`
-        INSERT INTO announcements (
-          store_id, title, content, type, start_time, end_time, is_active, sort_order
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        ON DUPLICATE KEY UPDATE updated_at = NOW()
-      `, [
-        null,
-        announcement.title,
-        announcement.content,
-        announcement.type,
-        announcement.start_time,
-        announcement.end_time,
-        announcement.is_active,
-        announcement.sort_order
-      ]);
-      console.log(`  ✅ ${announcement.title}`);
+    // 2. 创建演示用户
+    console.log('👤 导入用户数据...');
+    const demoUsers = [
+      {
+        id: 'user_001',
+        username: 'admin',
+        password: 'admin123',
+        name: '管理员',
+        role: 'admin',
+        store_id: 'store_001'
+      }
+    ];
+
+    for (const user of demoUsers) {
+      try {
+        const existing = await db.query('SELECT id FROM users WHERE id = ?', [user.id]);
+        if (existing.length === 0) {
+          await db.query(
+            `INSERT INTO users (id, username, password, name, role, store_id)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [user.id, user.username, user.password, user.name, user.role, user.store_id]
+          );
+          console.log(`  ✅ 用户 ${user.name}`);
+        } else {
+          console.log(`  ℹ️  用户 ${user.name} 已存在`);
+        }
+      } catch (e) {
+        console.error(`  ❌ 用户 ${user.name}:`, e.message);
+      }
     }
 
-    console.log('\n🎉 演示数据导入成功！');
-    console.log(`\n📊 导入统计：`);
-    console.log(`  - 门店: ${stores.length} 家`);
-    console.log(`  - 门店设置: ${storeIds.length * storeSettings.length} 条`);
-    console.log(`  - 活动公告: ${announcements.length} 条`);
+    // 3. 创建演示日报数据
+    console.log('📊 导入日报数据...');
+    const today = new Date();
+    const demoReports = [];
+    
+    // 生成过去14天的演示数据
+    for (let i = 13; i >= 0; i--) {
+      const date = new Date(today);
+      date.setDate(date.getDate() - i);
+      const dateStr = date.toISOString().split('T')[0];
+      
+      // 模拟周末营收数据
+      const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+      const baseRevenue = isWeekend ? 12000 : 8000;
+      const variation = Math.floor(Math.random() * 4000) - 2000;
+      const revenue = Math.max(5000, baseRevenue + variation);
+      
+      const customerCount = Math.floor(revenue / (80 + Math.random() * 20));
+      const avgTicket = Math.round(revenue / customerCount);
+      const foodCost = Math.floor(revenue * 0.35);
+      const laborCost = Math.floor(revenue * 0.25);
+      
+      const topDishes = ['宫保鸡丁', '鱼香肉丝', '麻婆豆腐', '红烧肉', '糖醋里脊'];
+      
+      demoReports.push({
+        store_id: 'store_001',
+        date: dateStr,
+        revenue: revenue,
+        customer_count: customerCount,
+        avg_ticket: avgTicket,
+        top_dishes: JSON.stringify(topDishes),
+        food_cost: foodCost,
+        labor_cost: laborCost,
+        weather: ['晴天', '多云', '阴天', '小雨'][Math.floor(Math.random() * 4)],
+        events: isWeekend ? '周末' : '',
+        ai_analysis: null
+      });
+    }
 
-    console.log('\n✅ 完成！');
+    for (const report of demoReports) {
+      try {
+        const existing = await db.query(
+          'SELECT id FROM daily_reports WHERE store_id = ? AND date = ?',
+          [report.store_id, report.date]
+        );
+        if (existing.length === 0) {
+          await db.query(
+            `INSERT INTO daily_reports (store_id, date, revenue, customer_count, avg_ticket, top_dishes, food_cost, labor_cost, weather, events, ai_analysis)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [report.store_id, report.date, report.revenue, report.customer_count, report.avg_ticket, report.top_dishes, report.food_cost, report.labor_cost, report.weather, report.events, report.ai_analysis]
+          );
+          console.log(`  ✅ 日报 ${report.date}`);
+        } else {
+          console.log(`  ℹ️  日报 ${report.date} 已存在`);
+        }
+      } catch (e) {
+        console.error(`  ❌ 日报 ${report.date}:`, e.message);
+      }
+    }
+
+    // 4. 创建门店设置
+    console.log('⚙️  导入门店设置...');
+    const demoSettings = [
+      { store_id: 'store_001', setting_key: 'has_wifi', setting_value: '1' },
+      { store_id: 'store_001', setting_key: 'wifi_name', setting_value: 'Yushan-Free' },
+      { store_id: 'store_001', setting_key: 'wifi_password', setting_value: '12345678' },
+      { store_id: 'store_001', setting_key: 'has_parking', setting_value: '1' },
+      { store_id: 'store_001', setting_key: 'can_delivery', setting_value: '1' },
+      { store_id: 'store_001', setting_key: 'can_reserve', setting_value: '1' }
+    ];
+
+    for (const setting of demoSettings) {
+      try {
+        const existing = await db.query(
+          'SELECT id FROM store_settings WHERE store_id = ? AND setting_key = ?',
+          [setting.store_id, setting.setting_key]
+        );
+        if (existing.length === 0) {
+          await db.query(
+            'INSERT INTO store_settings (store_id, setting_key, setting_value) VALUES (?, ?, ?)',
+            [setting.store_id, setting.setting_key, setting.setting_value]
+          );
+        }
+      } catch (e) {
+        // 忽略重复插入错误
+      }
+    }
+    console.log('  ✅ 门店设置导入完成');
+
+    console.log('\n🎉 Demo数据导入完成！');
+    console.log('\n📝 默认登录信息:');
+    console.log('   用户名: admin');
+    console.log('   密码: admin123');
+    console.log('   门店: 雨姗餐厅（总店）');
 
   } catch (error) {
-    console.error('❌ 导入失败:', error.message);
-    if (error.code === 'ECONNREFUSED') {
-      console.error('\n💡 提示：请确保MySQL数据库正在运行');
-      console.error('   可以使用 Docker Compose 启动数据库：docker-compose up -d mysql');
-    }
+    console.error('❌ 导入Demo数据失败:', error);
     process.exit(1);
-  } finally {
-    if (connection) {
-      await connection.end();
-    }
   }
 }
 
-importData();
+// 如果直接运行此文件，执行导入
+if (require.main === module) {
+  importDemoData().then(() => {
+    process.exit(0);
+  });
+}
+
+module.exports = { importDemoData };

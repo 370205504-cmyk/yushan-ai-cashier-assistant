@@ -307,25 +307,56 @@
     });
 
     // 加载门店信息
-    function loadStoreInfo() {
+    async function loadStoreInfo() {
       const user = JSON.parse(localStorage.getItem('user') || '{}');
-      if (user.storeId && user.storeName) {
-        document.getElementById('store-name').textContent = user.storeName;
+      
+      try {
+        const response = await fetch('/api/v1/store/list', {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const result = await response.json();
         
-        // 设置门店选择器
-        const select = document.getElementById('store-select');
-        select.innerHTML = `<option value="${user.storeId}">${user.storeName}</option>`;
-        select.value = user.storeId;
+        if (result.success && result.stores) {
+          const select = document.getElementById('store-select');
+          select.innerHTML = result.stores.map(store => 
+            `<option value="${store.id}">${store.name}</option>`
+          ).join('');
+          
+          // 如果用户有保存的门店，选择它
+          if (user.storeId) {
+            select.value = user.storeId;
+          }
+          
+          // 更新显示的门店名称
+          const currentStore = result.stores.find(s => s.id === select.value);
+          if (currentStore) {
+            document.getElementById('store-name').textContent = currentStore.name;
+          }
+        }
+      } catch (error) {
+        console.error('加载门店列表失败:', error);
+        // 降级方案：使用本地存储的信息
+        if (user.storeId && user.storeName) {
+          document.getElementById('store-name').textContent = user.storeName;
+          const select = document.getElementById('store-select');
+          select.innerHTML = `<option value="${user.storeId}">${user.storeName}</option>`;
+          select.value = user.storeId;
+        }
       }
     }
 
     // 切换门店
-    function switchStore() {
+    async function switchStore() {
       const storeId = document.getElementById('store-select').value;
+      const storeName = document.getElementById('store-select').options[document.getElementById('store-select').selectedIndex].text;
+      
       const user = JSON.parse(localStorage.getItem('user') || '{}');
       user.storeId = storeId;
+      user.storeName = storeName;
       localStorage.setItem('user', JSON.stringify(user));
       
+      document.getElementById('store-name').textContent = storeName;
+
       // 重新加载数据
       loadOverview();
     }
