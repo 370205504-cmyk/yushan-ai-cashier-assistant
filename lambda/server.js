@@ -34,6 +34,7 @@ const agentRoutes = require('./routes/agent');
 const llmConfigRoutes = require('./routes/llm-config');
 const devSkillsRoutes = require('./routes/dev-skills');
 const skillManagerRoutes = require('./routes/skill-manager');
+const dailyReportRoutes = require('./routes/daily-report');
 
 const { apiLimiter, helmetConfig, corsConfig, inputSanitize, xssProtection, ipProtection, csrfProtection, agentLimiter } = require('./middleware/security');
 const { requireAdmin, requireAuth } = require('./middleware/auth');
@@ -114,6 +115,7 @@ app.use('/api/v1/llm-config', llmConfigRoutes);
 app.use('/api/v1/cart', cartRoutes);
 app.use('/api/v1/dev', devSkillsRoutes);
 app.use('/api/v1/skills', skillManagerRoutes);
+app.use('/api/v1/daily-report', dailyReportRoutes);
 
 app.get('/', (req, res) => {
   res.redirect('/mobile');
@@ -133,6 +135,10 @@ app.get('/setup', (req, res) => {
 
 app.get('/llm-config', (req, res) => {
   res.sendFile(path.join(__dirname, 'web/llm-config.html'));
+});
+
+app.get('/daily-report', (req, res) => {
+  res.sendFile(path.join(__dirname, 'web/daily-report.html'));
 });
 
 app.get('/api/v1/health', async (req, res) => {

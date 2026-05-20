@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI经营日报 - 雨姗餐饮助手</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    .header {
+      text-align: center;
+      color: white;
+      margin-bottom: 30px;
+    }
+    .header h1 {
+      font-size: 28px;
+      margin-bottom: 10px;
+    }
+    .header p {
+      opacity: 0.9;
+      font-size: 14px;
+    }
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    }
+    .card-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      color: #333;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .card-title span {
+      font-size: 24px;
+    }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 6px;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #eee;
+      border-radius: 10px;
+      font-size: 16px;
+      transition: border-color 0.3s;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+    .btn-secondary {
+      background: #f5f5f5;
+      color: #333;
+      margin-top: 10px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .stat-item {
+      text-align: center;
+      padding: 16px;
+      background: #f8f9fa;
+      border-radius: 12px;
+    }
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #667eea;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: #888;
+      margin-top: 4px;
+    }
+    .analysis-box {
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+    .analysis-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: #333;
+    }
+    .analysis-content {
+      font-size: 14px;
+      line-height: 1.8;
+      color: #444;
+      white-space: pre-wrap;
+    }
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #888;
+    }
+    .loading::after {
+      content: '';
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #667eea;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-left: 10px;
+      vertical-align: middle;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      background: #f5f5f5;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.3s;
+    }
+    .tab.active {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px;
+      border-bottom: 1px solid #eee;
+    }
+    .history-item:last-child {
+      border-bottom: none;
+    }
+    .history-date {
+      font-weight: 600;
+      color: #333;
+    }
+    .history-data {
+      text-align: right;
+    }
+    .history-revenue {
+      font-size: 18px;
+      font-weight: 700;
+      color: #667eea;
+    }
+    .history-customers {
+      font-size: 12px;
+      color: #888;
+    }
+    .trend-up { color: #10b981; }
+    .trend-down { color: #ef4444; }
+    .dish-tag {
+      display: inline-block;
+      background: #e0e7ff;
+      color: #4338ca;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      margin: 4px;
+    }
+    .copy-btn {
+      background: #10b981;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      margin-top: 16px;
+    }
+    .copy-btn:hover {
+      background: #059669;
+    }
+    .hidden { display: none; }
+    
+    @media (max-width: 600px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📊 AI经营日报</h1>
+      <p>每天3分钟，AI帮你分析经营状况</p>
+    </div>
+
+    <!-- 标签页 -->
+    <div class="tabs">
+      <div class="tab active" onclick="showTab('input')">录入数据</div>
+      <div class="tab" onclick="showTab('overview')">经营概览</div>
+      <div class="tab" onclick="showTab('history')">历史记录</div>
+    </div>
+
+    <!-- 录入数据 -->
+    <div id="input-tab">
+      <div class="card">
+        <div class="card-title"><span>📝</span> 今日经营数据</div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label>日期</label>
+            <input type="date" id="date" required>
+          </div>
+          <div class="form-group">
+            <label>天气</label>
+            <select id="weather">
+              <option value="">请选择</option>
+              <option value="晴天">☀️ 晴天</option>
+              <option value="多云">⛅ 多云</option>
+              <option value="阴天">☁️ 阴天</option>
+              <option value="小雨">🌧️ 小雨</option>
+              <option value="大雨">⛈️ 大雨</option>
+              <option value="雪">❄️ 雪</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>营业额（元）*</label>
+            <input type="number" id="revenue" placeholder="今日总营业额" required>
+          </div>
+          <div class="form-group">
+            <label>客流量（人）*</label>
+            <input type="number" id="customerCount" placeholder="今日顾客数量" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>热销菜品TOP5（用逗号分隔）</label>
+          <input type="text" id="topDishes" placeholder="例如：红烧肉,麻婆豆腐,宫保鸡丁,鱼香肉丝,回锅肉">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>食材成本（元）</label>
+            <input type="number" id="foodCost" placeholder="今日食材采购成本">
+          </div>
+          <div class="form-group">
+            <label>人工成本（元）</label>
+            <input type="number" id="laborCost" placeholder="今日人工成本">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>特殊事件（如节假日、促销活动等）</label>
+          <input type="text" id="events" placeholder="例如：周末、节假日、满减活动">
+        </div>
+
+        <button class="btn btn-primary" onclick="saveData()">保存数据</button>
+        <button class="btn btn-secondary" onclick="analyzeData()">🤖 AI分析</button>
+      </div>
+
+      <!-- AI分析结果 -->
+      <div id="analysis-result" class="card hidden">
+        <div class="card-title"><span>🤖</span> AI分析报告</div>
+        <div id="analysis-content" class="analysis-box">
+          <div class="analysis-content"></div>
+        </div>
+        <button class="copy-btn" onclick="copyReport()">📋 复制日报</button>
+      </div>
+    </div>
+
+    <!-- 经营概览 -->
+    <div id="overview-tab" class="hidden">
+      <div class="card">
+        <div class="card-title"><span>📊</span> 经营概览</div>
+        <div id="overview-stats" class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-value" id="today-revenue">--</div>
+            <div class="stat-label">今日营业额</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="today-customers">--</div>
+            <div class="stat-label">今日客流</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="month-revenue">--</div>
+            <div class="stat-label">本月累计</div>
+          </div>
+        </div>
+        <div id="overview-detail"></div>
+      </div>
+    </div>
+
+    <!-- 历史记录 -->
+    <div id="history-tab" class="hidden">
+      <div class="card">
+        <div class="card-title"><span>📅</span> 历史记录</div>
+        <div id="history-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 初始化日期为今天
+    document.getElementById('date').valueAsDate = new Date();
+
+    // API基础地址
+    const API_BASE = '/api/v1/daily-report';
+
+    // 切换标签页
+    function showTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('[id$="-tab"]').forEach(t => t.classList.add('hidden'));
+      
+      event.target.classList.add('active');
+      document.getElementById(tab + '-tab').classList.remove('hidden');
+
+      if (tab === 'overview') loadOverview();
+      if (tab === 'history') loadHistory();
+    }
+
+    // 保存数据
+    async function saveData() {
+      const data = {
+        date: document.getElementById('date').value,
+        revenue: parseFloat(document.getElementById('revenue').value) || 0,
+        customerCount: parseInt(document.getElementById('customerCount').value) || 0,
+        topDishes: document.getElementById('topDishes').value.split(',').map(s => s.trim()).filter(s => s),
+        foodCost: parseFloat(document.getElementById('foodCost').value) || 0,
+        laborCost: parseFloat(document.getElementById('laborCost').value) || 0,
+        weather: document.getElementById('weather').value,
+        events: document.getElementById('events').value
+      };
+
+      if (!data.date || !data.revenue || !data.customerCount) {
+        alert('请填写日期、营业额和客流量');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/save`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        
+        if (result.success) {
+          alert(result.message);
+        } else {
+          alert('保存失败：' + result.message);
+        }
+      } catch (e) {
+        alert('网络错误：' + e.message);
+      }
+    }
+
+    // AI分析
+    async function analyzeData() {
+      const date = document.getElementById('date').value;
+      if (!date) {
+        alert('请先选择日期');
+        return;
+      }
+
+      const resultDiv = document.getElementById('analysis-result');
+      const contentDiv = document.getElementById('analysis-content');
+      
+      resultDiv.classList.remove('hidden');
+      contentDiv.innerHTML = '<div class="loading">AI正在分析中...</div>';
+
+      try {
+        const res = await fetch(`${API_BASE}/analyze`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ date })
+        });
+        const result = await res.json();
+
+        if (result.success) {
+          contentDiv.innerHTML = `<div class="analysis-content">${result.analysis}</div>`;
+        } else {
+          contentDiv.innerHTML = `<div style="color: #ef4444;">分析失败：${result.message}</div>`;
+        }
+      } catch (e) {
+        contentDiv.innerHTML = `<div style="color: #ef4444;">网络错误：${e.message}</div>`;
+      }
+    }
+
+    // 加载概览
+    async function loadOverview() {
+      try {
+        const res = await fetch(`${API_BASE}/overview`);
+        const result = await res.json();
+
+        if (result.success) {
+          document.getElementById('today-revenue').textContent = 
+            result.today ? `¥${result.today.revenue}` : '未录入';
+          document.getElementById('today-customers').textContent = 
+            result.today ? result.today.customer_count + '人' : '--';
+          document.getElementById('month-revenue').textContent = 
+            result.month?.total_revenue ? `¥${result.month.total_revenue}` : '--';
+        }
+      } catch (e) {
+        console.error('加载概览失败', e);
+      }
+    }
+
+    // 加载历史
+    async function loadHistory() {
+      const listDiv = document.getElementById('history-list');
+      listDiv.innerHTML = '<div class="loading">加载中...</div>';
+
+      try {
+        const res = await fetch(`${API_BASE}/history?days=30`);
+        const result = await res.json();
+
+        if (result.success && result.data.length > 0) {
+          listDiv.innerHTML = result.data.map(item => `
+            <div class="history-item" onclick="viewDetail('${item.date}')">
+              <div>
+                <div class="history-date">${item.date}</div>
+                <div style="font-size: 12px; color: #888;">
+                  ${item.weather || ''} ${item.events || ''}
+                </div>
+              </div>
+              <div class="history-data">
+                <div class="history-revenue">¥${item.revenue}</div>
+                <div class="history-customers">${item.customer_count}人 · 客单价¥${item.avg_ticket}</div>
+              </div>
+            </div>
+          `).join('');
+        } else {
+          listDiv.innerHTML = '<div style="text-align: center; color: #888; padding: 40px;">暂无数据</div>';
+        }
+      } catch (e) {
+        listDiv.innerHTML = `<div style="color: #ef4444;">加载失败：${e.message}</div>`;
+      }
+    }
+
+    // 查看详情
+    function viewDetail(date) {
+      document.getElementById('date').value = date;
+      showTab('input');
+      analyzeData();
+    }
+
+    // 复制日报
+    function copyReport() {
+      const content = document.getElementById('analysis-content').innerText;
+      navigator.clipboard.writeText(content).then(() => {
+        alert('日报已复制到剪贴板，可直接粘贴到微信群');
+      });
+    }
+
+    // 页面加载时获取概览
+    loadOverview();
+  </script>
+</body>
+</html>
