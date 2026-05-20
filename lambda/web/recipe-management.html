@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>配方管理与成本计算</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f7fa;
+      min-height: 100vh;
+    }
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: white;
+    }
+    .header h1 { font-size: 20px; }
+    .header-actions { display: flex; gap: 12px; }
+    .header-btn {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+    
+    /* 标签页 */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      background: white;
+      padding: 8px;
+      border-radius: 12px;
+    }
+    .tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      background: #f5f5f5;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.3s;
+    }
+    .tab.active {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    
+    /* 卡片 */
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    .card-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    /* 表格 */
+    .table-container { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #eee;
+    }
+    th {
+      background: #f8f9fa;
+      font-weight: 600;
+      color: #333;
+    }
+    tr:hover { background: #f8f9fa; }
+    
+    /* 表单 */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-group label {
+      font-size: 14px;
+      color: #666;
+      font-weight: 500;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      padding: 10px 12px;
+      border: 2px solid #eee;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: border-color 0.3s;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    /* 按钮 */
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+    .btn-secondary {
+      background: #f5f5f5;
+      color: #333;
+    }
+    .btn-success {
+      background: #10b981;
+      color: white;
+    }
+    .btn-warning {
+      background: #f59e0b;
+      color: white;
+    }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+    
+    /* 标签 */
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-success { background: #d4edda; color: #155724; }
+    .badge-warning { background: #fff3cd; color: #856404; }
+    .badge-danger { background: #f8d7da; color: #721c24; }
+    .badge-info { background: #d1ecf1; color: #0c5460; }
+    
+    /* 统计卡片 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #667eea;
+    }
+    .stat-label {
+      font-size: 14px;
+      color: #888;
+      margin-top: 4px;
+    }
+    
+    /* 模态框 */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      overflow-y: auto;
+    }
+    .modal.active { display: flex; align-items: center; justify-content: center; }
+    .modal-content {
+      background: white;
+      border-radius: 16px;
+      padding: 32px;
+      max-width: 900px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    .modal-header h2 { font-size: 20px; }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: #888;
+    }
+    
+    /* 配方表格 */
+    .recipe-table { margin-top: 16px; }
+    .recipe-table th {
+      background: #f0f4ff;
+      font-size: 14px;
+    }
+    .recipe-total {
+      display: flex;
+      justify-content: flex-end;
+      gap: 20px;
+      margin-top: 16px;
+      padding: 16px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    .recipe-total strong { color: #667eea; }
+    
+    /* 搜索框 */
+    .search-box {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .search-box input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #eee;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .search-box select {
+      padding: 12px 16px;
+      border: 2px solid #eee;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    
+    /* 价格显示 */
+    .price-tag {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .price-low { background: #d4edda; color: #155724; }
+    .price-medium { background: #fff3cd; color: #856404; }
+    .price-high { background: #f8d7da; color: #721c24; }
+    
+    /* AI建议 */
+    .ai-suggestion {
+      background: linear-gradient(135deg, #f0f4ff 0%, #e8ecff 100%);
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+    .ai-suggestion h4 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      color: #667eea;
+    }
+    .suggestion-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px;
+      background: white;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .suggestion-price {
+      font-size: 24px;
+      font-weight: 700;
+      color: #10b981;
+    }
+    
+    /* 加载状态 */
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #888;
+    }
+    .error {
+      color: #ef4444;
+      padding: 12px;
+      background: #fee;
+      border-radius: 8px;
+      margin: 12px 0;
+    }
+    
+    /* 响应式 */
+    @media (max-width: 768px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🍳 配方管理与成本计算</h1>
+    <div class="header-actions">
+      <button class="header-btn" onclick="exportData()">📥 导出数据</button>
+      <button class="header-btn" onclick="checkAuth()">👤 退出</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- 统计概览 -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-dishes">--</div>
+        <div class="stat-label">菜品总数</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-avg-cost">--</div>
+        <div class="stat-label">平均成本</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-avg-margin">--</div>
+        <div class="stat-label">平均毛利率</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-recipes">--</div>
+        <div class="stat-label">已有配方</div>
+      </div>
+    </div>
+
+    <!-- 标签页 -->
+    <div class="tabs">
+      <div class="tab active" onclick="showTab('dishes')">🍳 菜品管理</div>
+      <div class="tab" onclick="showTab('ingredients')">🥬 食材库</div>
+      <div class="tab" onclick="showTab('recipes')">📝 配方管理</div>
+      <div class="tab" onclick="showTab('pricing')">💰 AI定价</div>
+      <div class="tab" onclick="showTab('analysis')">📊 成本分析</div>
+    </div>
+
+    <!-- 菜品管理 -->
+    <div id="dishes-tab" class="tab-content active">
+      <div class="card">
+        <div class="card-title">🍳 菜品列表</div>
+        <div class="search-box">
+          <input type="text" id="dish-search" placeholder="搜索菜品名称..." oninput="filterDishes()">
+          <select id="dish-category-filter" onchange="filterDishes()">
+            <option value="">全部分类</option>
+          </select>
+          <button class="btn btn-primary" onclick="openDishModal()">+ 添加菜品</button>
+        </div>
+        <div class="table-container">
+          <table id="dishes-table">
+            <thead>
+              <tr>
+                <th>菜品名称</th>
+                <th>分类</th>
+                <th>售价</th>
+                <th>成本</th>
+                <th>毛利率</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="dishes-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 食材库 -->
+    <div id="ingredients-tab" class="tab-content">
+      <div class="card">
+        <div class="card-title">🥬 食材价格库</div>
+        <div class="search-box">
+          <input type="text" id="ingredient-search" placeholder="搜索食材..." oninput="filterIngredients()">
+          <select id="ingredient-category-filter" onchange="filterIngredients()">
+            <option value="">全部分类</option>
+          </select>
+          <button class="btn btn-primary" onclick="openIngredientModal()">+ 添加食材</button>
+        </div>
+        <div class="table-container">
+          <table id="ingredients-table">
+            <thead>
+              <tr>
+                <th>食材名称</th>
+                <th>分类</th>
+                <th>单位</th>
+                <th>单价</th>
+                <th>供应商</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="ingredients-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 配方管理 -->
+    <div id="recipes-tab" class="tab-content">
+      <div class="card">
+        <div class="card-title">📝 菜品配方管理</div>
+        <div class="search-box">
+          <select id="recipe-dish-select">
+            <option value="">选择菜品...</option>
+          </select>
+          <button class="btn btn-primary" onclick="openRecipeModal()">编辑配方</button>
+          <button class="btn btn-success" onclick="calculateAllCosts()">🔄 批量计算成本</button>
+        </div>
+        <div id="recipe-detail"></div>
+      </div>
+    </div>
+
+    <!-- AI定价 -->
+    <div id="pricing-tab" class="tab-content">
+      <div class="card">
+        <div class="card-title">💰 AI智能定价建议</div>
+        <div class="search-box">
+          <select id="pricing-dish-select">
+            <option value="">选择菜品...</option>
+          </select>
+          <button class="btn btn-primary" onclick="getAISuggestion()">🤖 获取AI建议</button>
+          <button class="btn btn-success" onclick="batchPricing()">📊 批量定价分析</button>
+        </div>
+        <div id="pricing-result"></div>
+      </div>
+    </div>
+
+    <!-- 成本分析 -->
+    <div id="analysis-tab" class="tab-content">
+      <div class="card">
+        <div class="card-title">📊 成本分析报表</div>
+        <button class="btn btn-primary" onclick="loadCostAnalysis()" style="margin-bottom: 20px;">
+          🔄 刷新数据
+        </button>
+        <div id="cost-analysis"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 菜品模态框 -->
+  <div class="modal" id="dish-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>菜品信息</h2>
+        <button class="modal-close" onclick="closeDishModal()">&times;</button>
+      </div>
+      <form id="dish-form">
+        <input type="hidden" id="dish-id">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>菜品名称 *</label>
+            <input type="text" id="dish-name" required>
+          </div>
+          <div class="form-group">
+            <label>分类</label>
+            <select id="dish-category"></select>
+          </div>
+          <div class="form-group">
+            <label>单位</label>
+            <input type="text" id="dish-unit" value="份">
+          </div>
+          <div class="form-group">
+            <label>售价（元）</label>
+            <input type="number" step="0.01" id="dish-price">
+          </div>
+          <div class="form-group">
+            <label>难度</label>
+            <select id="dish-difficulty">
+              <option value="easy">简单</option>
+              <option value="medium">中等</option>
+              <option value="hard">困难</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>状态</label>
+            <select id="dish-status">
+              <option value="active">在售</option>
+              <option value="inactive">下架</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>描述</label>
+          <textarea id="dish-description" rows="3"></textarea>
+        </div>
+        <div style="margin-top: 20px;">
+          <button type="submit" class="btn btn-primary">保存</button>
+          <button type="button" class="btn btn-secondary" onclick="closeDishModal()">取消</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 食材模态框 -->
+  <div class="modal" id="ingredient-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>食材信息</h2>
+        <button class="modal-close" onclick="closeIngredientModal()">&times;</button>
+      </div>
+      <form id="ingredient-form">
+        <input type="hidden" id="ingredient-id">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>食材名称 *</label>
+            <input type="text" id="ingredient-name" required>
+          </div>
+          <div class="form-group">
+            <label>分类</label>
+            <select id="ingredient-category"></select>
+          </div>
+          <div class="form-group">
+            <label>单位 *</label>
+            <input type="text" id="ingredient-unit" placeholder="如: kg/g/个" required>
+          </div>
+          <div class="form-group">
+            <label>单价（元）</label>
+            <input type="number" step="0.01" id="ingredient-price">
+          </div>
+          <div class="form-group">
+            <label>供应商</label>
+            <input type="text" id="ingredient-supplier">
+          </div>
+          <div class="form-group">
+            <label>最小采购量</label>
+            <input type="number" step="0.01" id="ingredient-min-order">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>备注</label>
+          <textarea id="ingredient-remarks" rows="2"></textarea>
+        </div>
+        <div style="margin-top: 20px;">
+          <button type="submit" class="btn btn-primary">保存</button>
+          <button type="button" class="btn btn-secondary" onclick="closeIngredientModal()">取消</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 配方模态框 -->
+  <div class="modal" id="recipe-modal">
+    <div class="modal-content" style="max-width: 1200px;">
+      <div class="modal-header">
+        <h2>编辑配方 - <span id="recipe-dish-name"></span></h2>
+        <button class="modal-close" onclick="closeRecipeModal()">&times;</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>做法</label>
+          <textarea id="recipe-method" rows="4" placeholder="详细烹饪步骤..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>小贴士</label>
+          <textarea id="recipe-tips" rows="4" placeholder="烹饪小技巧..."></textarea>
+        </div>
+      </div>
+      
+      <h4 style="margin: 20px 0;">配方食材</h4>
+      <div id="recipe-ingredients">
+        <table class="recipe-table">
+          <thead>
+            <tr>
+              <th>食材</th>
+              <th>用量</th>
+              <th>单位</th>
+              <th>单价</th>
+              <th>小计</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="recipe-ingredients-body"></tbody>
+        </table>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="addRecipeIngredient()" style="margin-top: 10px;">
+          + 添加食材
+        </button>
+      </div>
+      
+      <div class="recipe-total">
+        <span>配方总成本：<strong id="recipe-total-cost">0.00</strong> 元</span>
+      </div>
+      
+      <div style="margin-top: 20px; text-align: right;">
+        <button class="btn btn-primary" onclick="saveRecipe()">💾 保存配方</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = '/api/v1';
+    let dishes = [];
+    let ingredients = [];
+    let dishCategories = [];
+    let ingredientCategories = [];
+    let currentRecipeDishId = null;
+
+    // 初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      checkAuth();
+      loadCategories();
+      loadDishes();
+      loadIngredients();
+      loadDishSelects();
+      
+      // 表单提交
+      document.getElementById('dish-form').addEventListener('submit', saveDish);
+      document.getElementById('ingredient-form').addEventListener('submit', saveIngredient);
+    });
+
+    // 检查登录
+    function checkAuth() {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        window.location.href = '/login';
+      }
+    }
+
+    // 加载分类
+    async function loadCategories() {
+      try {
+        const [dishRes, ingRes] = await Promise.all([
+          fetch(`${API_BASE}/recipe/dishes/categories`),
+          fetch(`${API_BASE}/recipe/ingredients/categories`)
+        ]);
+        
+        const dishData = await dishRes.json();
+        const ingData = await ingRes.json();
+        
+        dishCategories = dishData.categories || [];
+        ingredientCategories = ingData.categories || [];
+        
+        // 填充分类选择框
+        const dishCatSelect = document.getElementById('dish-category');
+        dishCatSelect.innerHTML = '<option value="">选择分类</option>' +
+          dishCategories.map(c => `<option value="${c.id}">${c.icon || ''} ${c.name}</option>`).join('');
+        
+        const ingCatSelect = document.getElementById('ingredient-category');
+        ingCatSelect.innerHTML = '<option value="">选择分类</option>' +
+          ingredientCategories.map(c => `<option value="${c.id}">${c.icon || ''} ${c.name}</option>`).join('');
+        
+        // 填充筛选器
+        document.getElementById('dish-category-filter').innerHTML = '<option value="">全部分类</option>' +
+          dishCategories.map(c => `<option value="${c.id}">${c.icon || ''} ${c.name}</option>`).join('');
+        
+        document.getElementById('ingredient-category-filter').innerHTML = '<option value="">全部分类</option>' +
+          ingredientCategories.map(c => `<option value="${c.id}">${c.icon || ''} ${c.name}</option>`).join('');
+        
+      } catch (error) {
+        console.error('加载分类失败:', error);
+      }
+    }
+
+    // 加载菜品
+    async function loadDishes() {
+      try {
+        const res = await fetch(`${API_BASE}/recipe/dishes`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await res.json();
+        
+        dishes = data.dishes || [];
+        renderDishes();
+        updateStats();
+      } catch (error) {
+        console.error('加载菜品失败:', error);
+      }
+    }
+
+    // 渲染菜品表格
+    function renderDishes() {
+      const tbody = document.getElementById('dishes-tbody');
+      tbody.innerHTML = dishes.map(dish => `
+        <tr>
+          <td>${dish.name}</td>
+          <td>${dish.category_name || '-'}</td>
+          <td>¥${dish.selling_price}</td>
+          <td>¥${dish.cost_price?.toFixed(2) || '0.00'}</td>
+          <td>
+            <span class="badge ${getMarginClass(dish.gross_margin_percent)}">
+              ${dish.gross_margin_percent?.toFixed(1) || '0'}%
+            </span>
+          </td>
+          <td>
+            <span class="badge ${dish.status === 'active' ? 'badge-success' : 'badge-warning'}">
+              ${dish.status === 'active' ? '在售' : '下架'}
+            </span>
+          </td>
+          <td>
+            <button class="btn btn-sm btn-secondary" onclick="editDish(${dish.id})">编辑</button>
+            <button class="btn btn-sm btn-primary" onclick="openRecipeForDish(${dish.id}, '${dish.name}')">配方</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // 获取毛利率样式
+    function getMarginClass(margin) {
+      if (margin >= 60) return 'badge-success';
+      if (margin >= 30) return 'badge-warning';
+      return 'badge-danger';
+    }
+
+    // 更新统计
+    function updateStats() {
+      const totalDishes = dishes.length;
+      const avgCost = dishes.reduce((sum, d) => sum + (d.cost_price || 0), 0) / totalDishes || 0;
+      const avgMargin = dishes.reduce((sum, d) => sum + (d.gross_margin_percent || 0), 0) / totalDishes || 0;
+      const recipeCount = dishes.filter(d => d.recipe_id).length;
+      
+      document.getElementById('stat-dishes').textContent = totalDishes;
+      document.getElementById('stat-avg-cost').textContent = `¥${avgCost.toFixed(2)}`;
+      document.getElementById('stat-avg-margin').textContent = `${avgMargin.toFixed(1)}%`;
+      document.getElementById('stat-recipes').textContent = recipeCount;
+    }
+
+    // 筛选菜品
+    function filterDishes() {
+      const search = document.getElementById('dish-search').value.toLowerCase();
+      const categoryId = document.getElementById('dish-category-filter').value;
+      
+      const filtered = dishes.filter(dish => {
+        const matchSearch = dish.name.toLowerCase().includes(search);
+        const matchCategory = !categoryId || dish.category_id == categoryId;
+        return matchSearch && matchCategory;
+      });
+      
+      // 临时替换渲染
+      const originalDishes = dishes;
+      dishes = filtered;
+      renderDishes();
+      dishes = originalDishes;
+    }
+
+    // 打开菜品模态框
+    function openDishModal(id = null) {
+      document.getElementById('dish-id').value = id || '';
+      document.getElementById('dish-form').reset();
+      
+      if (id) {
+        const dish = dishes.find(d => d.id === id);
+        if (dish) {
+          document.getElementById('dish-id').value = dish.id;
+          document.getElementById('dish-name').value = dish.name;
+          document.getElementById('dish-category').value = dish.category_id || '';
+          document.getElementById('dish-unit').value = dish.unit || '份';
+          document.getElementById('dish-price').value = dish.selling_price || 0;
+          document.getElementById('dish-difficulty').value = dish.difficulty || 'easy';
+          document.getElementById('dish-status').value = dish.status || 'active';
+          document.getElementById('dish-description').value = dish.description || '';
+        }
+      }
+      
+      document.getElementById('dish-modal').classList.add('active');
+    }
+
+    // 编辑菜品
+    function editDish(id) {
+      openDishModal(id);
+    }
+
+    // 保存菜品
+    async function saveDish(e) {
+      e.preventDefault();
+      
+      const id = document.getElementById('dish-id').value;
+      const data = {
+        name: document.getElementById('dish-name').value,
+        category_id: document.getElementById('dish-category').value || null,
+        unit: document.getElementById('dish-unit').value,
+        selling_price: parseFloat(document.getElementById('dish-price').value) || 0,
+        difficulty: document.getElementById('dish-difficulty').value,
+        status: document.getElementById('dish-status').value,
+        description: document.getElementById('dish-description').value
+      };
+      
+      try {
+        const url = id ? `${API_BASE}/recipe/dishes/${id}` : `${API_BASE}/recipe/dishes`;
+        const method = id ? 'PUT' : 'POST';
+        
+        const res = await fetch(url, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + localStorage.getItem('token')
+          },
+          body: JSON.stringify(data)
+        });
+        
+        const result = await res.json();
+        
+        if (result.success) {
+          alert(id ? '菜品已更新' : '菜品已添加');
+          closeDishModal();
+          loadDishes();
+        } else {
+          alert('保存失败: ' + result.message);
+        }
+      } catch (error) {
+        alert('保存失败: ' + error.message);
+      }
+    }
+
+    // 关闭菜品模态框
+    function closeDishModal() {
+      document.getElementById('dish-modal').classList.remove('active');
+    }
+
+    // 加载食材
+    async function loadIngredients() {
+      try {
+        const res = await fetch(`${API_BASE}/recipe/ingredients`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await res.json();
+        
+        ingredients = data.ingredients || [];
+        renderIngredients();
+      } catch (error) {
+        console.error('加载食材失败:', error);
+      }
+    }
+
+    // 渲染食材表格
+    function renderIngredients() {
+      const tbody = document.getElementById('ingredients-tbody');
+      tbody.innerHTML = ingredients.map(ing => `
+        <tr>
+          <td>${ing.name}</td>
+          <td>${ing.category_name || '-'}</td>
+          <td>${ing.unit}</td>
+          <td>¥${ing.unit_price?.toFixed(2) || '0.00'}</td>
+          <td>${ing.supplier || '-'}</td>
+          <td>
+            <span class="badge ${ing.status === 'active' ? 'badge-success' : 'badge-warning'}">
+              ${ing.status === 'active' ? '启用' : '停用'}
+            </span>
+          </td>
+          <td>
+            <button class="btn btn-sm btn-secondary" onclick="editIngredient(${ing.id})">编辑</button>
+            <button class="btn btn-sm btn-primary" onclick="updateIngredientPrice(${ing.id}, '${ing.name}', ${ing.unit_price})">调价</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // 筛选食材
+    function filterIngredients() {
+      const search = document.getElementById('ingredient-search').value.toLowerCase();
+      const categoryId = document.getElementById('ingredient-category-filter').value;
+      
+      const filtered = ingredients.filter(ing => {
+        const matchSearch = ing.name.toLowerCase().includes(search);
+        const matchCategory = !categoryId || ing.category_id == categoryId;
+        return matchSearch && matchCategory;
+      });
+      
+      // 临时替换渲染
+      const originalIngredients = ingredients;
+      ingredients = filtered;
+      renderIngredients();
+      ingredients = originalIngredients;
+    }
+
+    // 打开食材模态框
+    function openIngredientModal(id = null) {
+      document.getElementById('ingredient-id').value = id || '';
+      document.getElementById('ingredient-form').reset();
+      
+      if (id) {
+        const ing = ingredients.find(i => i.id === id);
+        if (ing) {
+          document.getElementById('ingredient-id').value = ing.id;
+          document.getElementById('ingredient-name').value = ing.name;
+          document.getElementById('ingredient-category').value = ing.category_id || '';
+          document.getElementById('ingredient-unit').value = ing.unit;
+          document.getElementById('ingredient-price').value = ing.unit_price || 0;
+          document.getElementById('ingredient-supplier').value = ing.supplier || '';
+          document.getElementById('ingredient-min-order').value = ing.min_order || 0;
+          document.getElementById('ingredient-remarks').value = ing.remarks || '';
+        }
+      }
+      
+      document.getElementById('ingredient-modal').classList.add('active');
+    }
+
+    // 编辑食材
+    function editIngredient(id) {
+      openIngredientModal(id);
+    }
+
+    // 保存食材
+    async function saveIngredient(e) {
+      e.preventDefault();
+      
+      const id = document.getElementById('ingredient-id').value;
+      const data = {
+        name: document.getElementById('ingredient-name').value,
+        category_id: document.getElementById('ingredient-category').value || null,
+        unit: document.getElementById('ingredient-unit').value,
+        unit_price: parseFloat(document.getElementById('ingredient-price').value) || 0,
+        supplier: document.getElementById('ingredient-supplier').value,
+        min_order: parseFloat(document.getElementById('ingredient-min-order').value) || 0,
+        remarks: document.getElementById('ingredient-remarks').value
+      };
+      
+      try {
+        const url = id ? `${API_BASE}/recipe/ingredients/${id}` : `${API_BASE}/recipe/ingredients`;
+        const method = id ? 'PUT' : 'POST';
+        
+        const res = await fetch(url, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + localStorage.getItem('token')
+          },
+          body: JSON.stringify(data)
+        });
+        
+        const result = await res.json();
+        
+        if (result.success) {
+          alert(id ? '食材已更新' : '食材已添加');
+          closeIngredientModal();
+          loadIngredients();
+        } else {
+          alert('保存失败: ' + result.message);
+        }
+      } catch (error) {
+        alert('保存失败: ' + error.message);
+      }
+    }
+
+    // 关闭食材模态框
+    function closeIngredientModal() {
+      document.getElementById('ingredient-modal').classList.remove('active');
+    }
+
+    // 更新食材价格
+    async function updateIngredientPrice(id, name, currentPrice) {
+      const newPrice = prompt(`${name}\n当前价格: ¥${currentPrice}\n\n请输入新价格:`, currentPrice);
+      
+      if (newPrice && newPrice !== currentPrice.toString()) {
+        const reason = prompt('请输入调价原因（可选）:', '');
+        
+        try {
+          const res = await fetch(`${API_BASE}/recipe/ingredients/${id}/price`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + localStorage.getItem('token')
+            },
+            body: JSON.stringify({
+              price: parseFloat(newPrice),
+              reason: reason || ''
+            })
+          });
+          
+          const result = await res.json();
+          
+          if (result.success) {
+            alert(`价格已更新\n涨幅: ${result.changePercent?.toFixed(1)}%`);
+            loadIngredients();
+          } else {
+            alert('更新失败: ' + result.message);
+          }
+        } catch (error) {
+          alert('更新失败: ' + error.message);
+        }
+      }
+    }
+
+    // 加载菜品选择框
+    function loadDishSelects() {
+      const selects = [
+        document.getElementById('recipe-dish-select'),
+        document.getElementById('pricing-dish-select')
+      ];
+      
+      selects.forEach(select => {
+        select.innerHTML = '<option value="">选择菜品...</option>' +
+          dishes.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+      });
+    }
+
+    // 打开配方模态框
+    async function openRecipeModal() {
+      const dishId = document.getElementById('recipe-dish-select').value;
+      
+      if (!dishId) {
+        alert('请先选择菜品');
+        return;
+      }
+      
+      await openRecipeForDish(dishId);
+    }
+
+    // 为指定菜品打开配方
+    async function openRecipeForDish(dishId, dishName = null) {
+      currentRecipeDishId = dishId;
+      
+      try {
+        const res = await fetch(`${API_BASE}/recipe/dishes/${dishId}`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+          const dish = data.dish;
+          document.getElementById('recipe-dish-name').textContent = dish.name;
+          document.getElementById('recipe-method').value = data.recipe?.cook_method || '';
+          document.getElementById('recipe-tips').value = data.recipe?.tips || '';
+          
+          // 渲染配方食材
+          renderRecipeIngredients(data.recipeIngredients);
+          
+          document.getElementById('recipe-modal').classList.add('active');
+        }
+      } catch (error) {
+        alert('加载配方失败: ' + error.message);
+      }
+    }
+
+    // 渲染配方食材
+    function renderRecipeIngredients(items) {
+      const tbody = document.getElementById('recipe-ingredients-body');
+      
+      if (!items || items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="loading">暂无配方，点击"添加食材"开始配置</td></tr>';
+        document.getElementById('recipe-total-cost').textContent = '0.00';
+        return;
+      }
+      
+      tbody.innerHTML = items.map((item, index) => `
+        <tr>
+          <td>
+            <select class="ingredient-select" data-index="${index}" onchange="updateIngredientSelect(${index})" style="width: 200px;">
+              <option value="">选择食材...</option>
+              ${ingredients.map(ing => `
+                <option value="${ing.id}" ${ing.id == item.ingredient_id ? 'selected' : ''}>
+                  ${ing.name} (¥${ing.unit_price}/${ing.unit})
+                </option>
+              `).join('')}
+            </select>
+          </td>
+          <td><input type="number" step="0.001" value="${item.quantity}" onchange="updateCost()"></td>
+          <td><input type="text" value="${item.unit}" style="width: 60px;"></td>
+          <td>¥${item.unit_price?.toFixed(2) || '0.00'}</td>
+          <td>¥${item.cost?.toFixed(2) || '0.00'}</td>
+          <td><button class="btn btn-sm btn-warning" onclick="removeIngredient(${index})">删除</button></td>
+        </tr>
+      `).join('');
+      
+      updateCost();
+    }
+
+    // 添加配方食材行
+    function addRecipeIngredient() {
+      const tbody = document.getElementById('recipe-ingredients-body');
+      const index = tbody.children.length;
+      
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>
+          <select class="ingredient-select" data-index="${index}" onchange="updateIngredientSelect(${index})" style="width: 200px;">
+            <option value="">选择食材...</option>
+            ${ingredients.map(ing => `
+              <option value="${ing.id}">${ing.name} (¥${ing.unit_price}/${ing.unit})</option>
+            `).join('')}
+          </select>
+        </td>
+        <td><input type="number" step="0.001" value="1" onchange="updateCost()"></td>
+        <td><input type="text" value="g" style="width: 60px;"></td>
+        <td>¥0.00</td>
+        <td>¥0.00</td>
+        <td><button class="btn btn-sm btn-warning" onclick="removeIngredient(${index})">删除</button></td>
+      `;
+      
+      tbody.appendChild(row);
+    }
+
+    // 更新选中的食材信息
+    function updateIngredientSelect(index) {
+      const tbody = document.getElementById('recipe-ingredients-body');
+      const row = tbody.children[index];
+      const select = row.querySelector('.ingredient-select');
+      const ingredientId = select.value;
+      
+      const ingredient = ingredients.find(i => i.id == ingredientId);
+      if (ingredient) {
+        row.cells[2].innerHTML = `<input type="text" value="${ingredient.unit}" style="width: 60px;">`;
+        row.cells[3].textContent = `¥${ingredient.unit_price?.toFixed(2) || '0.00'}`;
+      }
+      
+      updateCost();
+    }
+
+    // 更新成本计算
+    function updateCost() {
+      const tbody = document.getElementById('recipe-ingredients-body');
+      let totalCost = 0;
+      
+      Array.from(tbody.children).forEach(row => {
+        const select = row.querySelector('.ingredient-select');
+        const ingredientId = select.value;
+        const quantity = parseFloat(row.cells[1].querySelector('input').value) || 0;
+        
+        const ingredient = ingredients.find(i => i.id == ingredientId);
+        if (ingredient) {
+          const cost = quantity * ingredient.unit_price;
+          row.cells[4].textContent = `¥${cost.toFixed(2)}`;
+          totalCost += cost;
+        }
+      });
+      
+      document.getElementById('recipe-total-cost').textContent = totalCost.toFixed(2);
+    }
+
+    // 删除配方食材行
+    function removeIngredient(index) {
+      const tbody = document.getElementById('recipe-ingredients-body');
+      tbody.deleteRow(index);
+      updateCost();
+    }
+
+    // 关闭配方模态框
+    function closeRecipeModal() {
+      document.getElementById('recipe-modal').classList.remove('active');
+    }
+
+    // 保存配方
+    async function saveRecipe() {
+      if (!currentRecipeDishId) {
+        alert('请先选择菜品');
+        return;
+      }
+      
+      const recipeIngredients = [];
+      const tbody = document.getElementById('recipe-ingredients-body');
+      
+      Array.from(tbody.children).forEach(row => {
+        const select = row.querySelector('.ingredient-select');
+        const ingredientId = select.value;
+        
+        if (ingredientId) {
+          const ingredient = ingredients.find(i => i.id == ingredientId);
+          const quantity = parseFloat(row.cells[1].querySelector('input').value) || 0;
+          const unit = row.cells[2].querySelector('input').value || 'g';
+          
+          recipeIngredients.push({
+            ingredient_id: parseInt(ingredientId),
+            quantity,
+            unit,
+            unit_price: ingredient?.unit_price || 0
+          });
+        }
+      });
+      
+      const recipe = {
+        cook_method: document.getElementById('recipe-method').value,
+        tips: document.getElementById('recipe-tips').value
+      };
+      
+      try {
+        const res = await fetch(`${API_BASE}/recipe/dishes/${currentRecipeDishId}/recipe`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + localStorage.getItem('token')
+          },
+          body: JSON.stringify({ recipe, ingredients: recipeIngredients })
+        });
+        
+        const result = await res.json();
+        
+        if (result.success) {
+          alert('配方已保存！\n配方总成本: ¥' + result.totalCost.toFixed(2));
+          closeRecipeModal();
+          loadDishes();
+        } else {
+          alert('保存失败: ' + result.message);
+        }
+      } catch (error) {
+        alert('保存失败: ' + error.message);
+      }
+    }
+
+    // 批量计算成本
+    async function calculateAllCosts() {
+      if (!confirm('确定要重新计算所有菜品的成本吗？')) return;
+      
+      try {
+        const res = await fetch(`${API_BASE}/recipe/dishes/calculate-all-costs`, {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        
+        const result = await res.json();
+        
+        if (result.success) {
+          alert(`已重新计算 ${result.results.length} 个菜品的成本`);
+          loadDishes();
+        } else {
+          alert('计算失败: ' + result.message);
+        }
+      } catch (error) {
+        alert('计算失败: ' + error.message);
+      }
+    }
+
+    // 获取AI定价建议
+    async function getAISuggestion() {
+      const dishId = document.getElementById('pricing-dish-select').value;
+      
+      if (!dishId) {
+        alert('请先选择菜品');
+        return;
+      }
+      
+      const container = document.getElementById('pricing-result');
+      container.innerHTML = '<div class="loading">🤖 AI正在分析定价策略，请稍候...</div>';
+      
+      try {
+        const res = await fetch(`${API_BASE}/pricing/suggestion/${dishId}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + localStorage.getItem('token')
+          },
+          body: JSON.stringify({})
+        });
+        
+        const data = await res.json();
+        
+        if (data.success) {
+          const s = data.suggestion;
+          container.innerHTML = `
+            <div class="ai-suggestion">
+              <h4>🤖 AI定价建议</h4>
+              <div class="suggestion-item">
+                <span>菜品名称</span>
+                <strong>${s.dishName}</strong>
+              </div>
+              <div class="suggestion-item">
+                <span>成本价</span>
+                <span>¥${s.costPrice.toFixed(2)}</span>
+              </div>
+              <div class="suggestion-item">
+                <span>当前售价</span>
+                <span>¥${s.currentPrice}</span>
+              </div>
+              <div class="suggestion-item">
+                <span>建议售价</span>
+                <span class="suggestion-price">¥${s.suggestedPrice}</span>
+              </div>
+              <div class="suggestion-item">
+                <span>价格区间</span>
+                <span>¥${s.priceRange.min} - ¥${s.priceRange.max}</span>
+              </div>
+              <div class="suggestion-item">
+                <span>当前毛利率</span>
+                <span>${s.grossMargin.current.toFixed(1)}%</span>
+              </div>
+              <div class="suggestion-item">
+                <span>建议毛利率</span>
+                <span>${s.grossMargin.suggested}%</span>
+              </div>
+              ${s.reasoning ? `
+                <div style="margin-top: 16px; padding: 16px; background: white; border-radius: 8px;">
+                  <strong>AI分析：</strong>
+                  <p style="margin-top: 8px; line-height: 1.6;">${s.reasoning}</p>
+                </div>
+              ` : ''}
+              <div style="margin-top: 20px; text-align: center;">
+                <button class="btn btn-success" onclick="applyPricing(${s.dishId}, ${s.suggestedPrice})">
+                  💰 应用建议售价 ¥${s.suggestedPrice}
+                </button>
+              </div>
+            </div>
+          `;
+        } else {
+          container.innerHTML = `<div class="error">获取建议失败: ${data.message}</div>`;
+        }
+      } catch (error) {
+        container.innerHTML = `<div class="error">获取建议失败: ${error.message}</div>`;
+      }
+    }
+
+    // 应用定价
+    async function applyPricing(dishId, newPrice) {
+      if (!confirm(`确定要将售价调整为 ¥${newPrice} 吗？`)) return;
+      
+      const reason = prompt('请输入调价原因:', 'AI建议') || 'AI定价建议';
+      
+      try {
+        const res = await fetch(`${API_BASE}/pricing/apply/${dishId}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + localStorage.getItem('token')
+          },
+          body: JSON.stringify({ newPrice, reason })
+        });
+        
+        const result = await res.json();
+        
+        if (result.success) {
+          alert(`价格已更新！\n变化: ¥${result.oldPrice} → ¥${result.newPrice}`);
+          getAISuggestion();
+          loadDishes();
+        } else {
+          alert('应用失败: ' + result.message);
+        }
+      } catch (error) {
+        alert('应用失败: ' + error.message);
+      }
+    }
+
+    // 批量定价分析
+    async function batchPricing() {
+      const container = document.getElementById('pricing-result');
+      container.innerHTML = '<div class="loading">正在生成批量定价分析报告...</div>';
+      
+      try {
+        const res = await fetch(`${API_BASE}/pricing/report`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        
+        const data = await res.json();
+        
+        if (data.success) {
+          const { stats, needAdjustment } = data;
+          
+          container.innerHTML = `
+            <div class="stats-grid">
+              <div class="stat-card">
+                <div class="stat-value">${stats.totalDishes}</div>
+                <div class="stat-label">菜品总数</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value">¥${stats.avgPrice.toFixed(2)}</div>
+                <div class="stat-label">平均售价</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value">${stats.avgMargin.toFixed(1)}%</div>
+                <div class="stat-label">平均毛利率</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value">${needAdjustment.length}</div>
+                <div class="stat-label">需要调价</div>
+              </div>
+            </div>
+            
+            ${needAdjustment.length > 0 ? `
+              <h4 style="margin: 20px 0;">⚠️ 需要关注的菜品</h4>
+              <div class="table-container">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>菜品</th>
+                      <th>当前售价</th>
+                      <th>建议售价</th>
+                      <th>变化</th>
+                      <th>当前毛利率</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${needAdjustment.map(d => `
+                      <tr>
+                        <td>${d.name}</td>
+                        <td>¥${d.selling_price}</td>
+                        <td class="suggestion-price">¥${d.latest_suggestion}</td>
+                        <td>
+                          <span class="${d.latest_suggestion > d.selling_price ? 'badge-success' : 'badge-danger'}">
+                            ${d.latest_suggestion > d.selling_price ? '↑' : '↓'}
+                            ¥${Math.abs(d.latest_suggestion - d.selling_price).toFixed(0)}
+                          </span>
+                        </td>
+                        <td>${d.gross_margin_percent.toFixed(1)}%</td>
+                        <td>
+                          <button class="btn btn-sm btn-success" onclick="applyPricing(${d.id}, ${d.latest_suggestion})">
+                            应用
+                          </button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : '<div class="loading">所有菜品定价合理，无需调整</div>'}
+          `;
+        } else {
+          container.innerHTML = `<div class="error">加载失败: ${data.message}</div>`;
+        }
+      } catch (error) {
+        container.innerHTML = `<div class="error">加载失败: ${error.message}</div>`;
+      }
+    }
+
+    // 加载成本分析
+    async function loadCostAnalysis() {
+      const container = document.getElementById('cost-analysis');
+      container.innerHTML = '<div class="loading">正在加载成本分析...</div>';
+      
+      try {
+        const res = await fetch(`${API_BASE}/recipe/cost-analysis`, {
+          headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+        });
+        
+        const data = await res.json();
+        
+        if (data.success) {
+          const { summary, categoryStats, costDistribution } = data;
+          
+          container.innerHTML = `
+            <div class="stats-grid">
+              <div class="stat-card">
+                <div class="stat-value">${summary.totalDishes}</div>
+                <div class="stat-label">菜品总数</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value">¥${summary.avgCost.toFixed(2)}</div>
+                <div class="stat-label">平均成本</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value">${summary.avgMargin.toFixed(1)}%</div>
+                <div class="stat-label">平均毛利率</div>
+              </div>
+            </div>
+            
+            <h4 style="margin: 20px 0;">📂 分类成本统计</h4>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>分类</th>
+                    <th>菜品数</th>
+                    <th>总成本</th>
+                    <th>平均毛利率</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${categoryStats.map(c => `
+                    <tr>
+                      <td>${c.icon || ''} ${c.name || '未分类'}</td>
+                      <td>${c.dish_count}</td>
+                      <td>¥${c.total_cost?.toFixed(2) || '0.00'}</td>
+                      <td>${c.avg_margin?.toFixed(1) || '0'}%</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            
+            <h4 style="margin: 20px 0;">📊 成本分布</h4>
+            <div class="table-container">
+              <table>
+                <thead>
+                  <tr>
+                    <th>成本区间</th>
+                    <th>菜品数量</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${costDistribution.map(d => `
+                    <tr>
+                      <td>${d.cost_range}</td>
+                      <td>${d.count}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        } else {
+          container.innerHTML = `<div class="error">加载失败: ${data.message}</div>`;
+        }
+      } catch (error) {
+        container.innerHTML = `<div class="error">加载失败: ${error.message}</div>`;
+      }
+    }
+
+    // 切换标签页
+    function showTab(tabName) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      
+      event.target.classList.add('active');
+      document.getElementById(tabName + '-tab').classList.add('active');
+      
+      // 加载对应数据
+      if (tabName === 'analysis') {
+        loadCostAnalysis();
+      }
+      
+      // 更新菜品选择框
+      if (['recipes', 'pricing'].includes(tabName)) {
+        loadDishSelects();
+      }
+    }
+
+    // 导出数据
+    function exportData() {
+      alert('导出功能开发中...');
+    }
+  </script>
+</body>
+</html>
