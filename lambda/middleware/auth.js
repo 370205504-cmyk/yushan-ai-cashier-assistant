@@ -160,13 +160,14 @@ const regenerateSession = async (req, res, next) => {
 
 async function checkTokenValidity(token) {
   try {
-    if (db.redis) {
-      const exists = await db.redis.exists(`token:${token}`);
-      return exists === 1;
-    }
+    // 暂时禁用Redis验证，因为当前没有配置Redis
+    // if (db.redis) {
+    //   const exists = await db.redis.exists(`token:${token}`);
+    //   return exists === 1;
+    // }
     return true;
   } catch (error) {
-    logger.warn('Redis token check failed, allowing token:', error.message);
+    logger.warn('Token check failed, allowing token:', error.message);
     return true;
   }
 }

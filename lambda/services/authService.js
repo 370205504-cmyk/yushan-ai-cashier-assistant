@@ -8,7 +8,7 @@ const jwt = require('jsonwebtoken');
 const db = require('../database/db');
 const logger = require('../utils/logger');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'yushan-secret-key-change-in-production';
+const JWT_SECRET = process.env.JWT_SECRET || 'yushan-ai-cashier-jwt-secret-key';
 const JWT_EXPIRES = '7d';
 
 class AuthService {
