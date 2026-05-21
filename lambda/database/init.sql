@@ -88,22 +88,6 @@ INSERT INTO store_settings (store_id, setting_key, setting_value, description) V
 (1, 'minimum_order', '20', '最低起送价'),
 (1, 'delivery_fee', '3', '配送费');
 
--- 全局支付配置表
-CREATE TABLE IF NOT EXISTS payment_configs (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  store_id INT COMMENT '门店ID(为空则是全局配置)',
-  config_type ENUM('wechat', 'alipay') NOT NULL COMMENT '配置类型',
-  app_id VARCHAR(100) COMMENT '应用ID',
-  app_secret VARCHAR(255) COMMENT '应用密钥',
-  mch_id VARCHAR(100) COMMENT '商户号',
-  mch_key VARCHAR(255) COMMENT '商户密钥',
-  cert_path VARCHAR(255) COMMENT '证书路径',
-  is_active TINYINT(1) DEFAULT 1 COMMENT '是否启用',
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  INDEX idx_store_type (store_id, config_type)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
 -- 活动/公告表
 CREATE TABLE IF NOT EXISTS announcements (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -197,7 +181,6 @@ CREATE TABLE IF NOT EXISTS printer_configs (
   is_enabled TINYINT(1) DEFAULT 1 COMMENT '是否启用',
   is_default TINYINT(1) DEFAULT 0 COMMENT '是否默认',
   auto_print_order TINYINT(1) DEFAULT 1 COMMENT '自动打印订单',
-  auto_print_payment TINYINT(1) DEFAULT 1 COMMENT '自动打印支付凭证',
   auto_print_kitchen TINYINT(1) DEFAULT 1 COMMENT '自动打印厨房单',
   config JSON COMMENT '高级配置',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

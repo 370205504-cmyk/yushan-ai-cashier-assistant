@@ -19,9 +19,7 @@
     "ordering",
     "ai-agent",
     "voice-assistant",
-    "alexa-skill",
-    "wechat-pay",
-    "alipay"
+    "alexa-skill"
   ],
   "author": "雨姗科技",
   "license": "Apache-2.0",

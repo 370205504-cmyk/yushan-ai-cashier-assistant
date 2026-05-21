@@ -247,43 +247,6 @@
 
 ---
 
-## 支付接口
-
-### POST /payment/create
-创建支付
-
-**Request Body:**
-```json
-{
-  "orderNo": "ORD20260115123456",
-  "method": "wechat",
-  "finalAmount": 188.00
-}
-```
-
-| 支付方式 | 说明 |
-|----------|------|
-| wechat | 微信支付 |
-| alipay | 支付宝 |
-| balance | 余额支付 |
-
-### GET /payment/status/:orderNo
-查询支付状态
-
-### POST /payment/refund
-申请退款
-
-**Request Body:**
-```json
-{
-  "orderNo": "ORD20260115123456",
-  "amount": 188.00,
-  "reason": "菜品质量问题"
-}
-```
-
----
-
 ## 管理接口
 
 > 需要管理员权限
