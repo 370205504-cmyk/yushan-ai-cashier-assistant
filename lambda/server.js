@@ -13,12 +13,14 @@ const authSimpleRoutes = require('./routes/auth-simple');
 const recipeRoutes = require('./routes/recipe');
 const pricingRoutes = require('./routes/pricing');
 const storeRoutes = require('./routes/store');
+const syncRoutes = require('./routes/sync');
 
 app.use('/api/v1/daily-report', dailyReportRoutes);
 app.use('/api/v1/auth', authSimpleRoutes);
 app.use('/api/v1/recipe', recipeRoutes);
 app.use('/api/v1/pricing', pricingRoutes);
 app.use('/api/v1/store', storeRoutes);
+app.use('/api/v1/sync', syncRoutes);
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'web/index-test.html'));
