@@ -727,10 +727,9 @@ class RecipeService {
             await db.query(
                 `UPDATE dishes SET 
                     cost_price = ?, 
-                    gross_margin = ?,
                     gross_margin_percent = ?
                  WHERE id = ?`,
-                [cost, Math.round((sellingPrice - cost) * 100) / 100, grossMargin, parseInt(dishId)]
+                [cost, grossMargin, parseInt(dishId)]
             );
             
             // 记录成本计算
@@ -745,7 +744,7 @@ class RecipeService {
                     cost / 0.4, // 建议售价：成本加成
                     sellingPrice,
                     grossMargin,
-                    true
+                    1 // SQLite的BOOLEAN用1表示true
                 ]
             );
             
