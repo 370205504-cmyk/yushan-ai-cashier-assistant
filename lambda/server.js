@@ -4,12 +4,10 @@ const path = require('path');
 const os = require('os');
 const db = require('./database/db');
 
-// 简化版本，先让服务跑起来
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/', express.static(path.join(__dirname, 'web')));
 
-// 路由
 const dailyReportRoutes = require('./routes/daily-report');
 const authSimpleRoutes = require('./routes/auth-simple');
 const recipeRoutes = require('./routes/recipe');
@@ -22,25 +20,8 @@ app.use('/api/v1/recipe', recipeRoutes);
 app.use('/api/v1/pricing', pricingRoutes);
 app.use('/api/v1/store', storeRoutes);
 
-// 页面路由
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'web/index-test.html'));
-});
-
-app.get('/mobile', (req, res) => {
-  res.sendFile(path.join(__dirname, 'web/mobile.html'));
-});
-
-app.get('/admin', (req, res) => {
-  res.sendFile(path.join(__dirname, 'web/admin.html'));
-});
-
-app.get('/setup', (req, res) => {
-  res.sendFile(path.join(__dirname, 'web/setup.html'));
-});
-
-app.get('/llm-config', (req, res) => {
-  res.sendFile(path.join(__dirname, 'web/llm-config.html'));
 });
 
 app.get('/daily-report', (req, res) => {
@@ -55,7 +36,6 @@ app.get('/login', (req, res) => {
   res.sendFile(path.join(__dirname, 'web/login.html'));
 });
 
-// 健康检查
 app.get('/api/v1/health', (req, res) => {
   res.json({
     status: 'ok',
@@ -67,7 +47,6 @@ app.get('/api/v1/health', (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 
-// 启动前初始化数据库
 async function startServer() {
   try {
     console.log('🗄️  初始化数据库连接...');
@@ -75,7 +54,6 @@ async function startServer() {
     console.log('✅ 数据库连接成功');
     
     app.listen(PORT, '0.0.0.0', () => {
-      // 获取本机IP地址
       const interfaces = os.networkInterfaces();
       let ip = '127.0.0.1';
       for (const name of Object.keys(interfaces)) {
@@ -96,7 +74,6 @@ async function startServer() {
       console.log('');
       console.log('📚 功能模块：');
       console.log('  - 首页: http://localhost:' + PORT);
-      console.log('  - 移动端: http://localhost:' + PORT + '/mobile');
       console.log('  - 日报管理: http://localhost:' + PORT + '/daily-report');
       console.log('  - 配方管理: http://localhost:' + PORT + '/recipe-management');
       console.log('  - 登录页面: http://localhost:' + PORT + '/login');

@@ -6,7 +6,6 @@
 const express = require('express');
 const router = express.Router();
 const dailyReportService = require('../services/dailyReportService');
-const reportImageService = require('../services/reportImageService');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 
 /**
@@ -218,11 +217,90 @@ router.get('/share-html', async (req, res) => {
       generatedAt: new Date().toLocaleString('zh-CN')
     };
 
-    const html = reportImageService.generateHTML(imageData);
+    const html = generateHTML(imageData);
     res.send(html);
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 });
+
+function generateHTML(data) {
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>经营日报 - ${data.storeName}</title>
+  <style>
+    body { font-family: 'Microsoft YaHei', sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+    .report { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); }
+    .header { text-align: center; padding-bottom: 20px; border-bottom: 2px solid #f0f0f0; }
+    .store-name { font-size: 20px; font-weight: bold; color: #333; }
+    .date { color: #999; margin-top: 8px; }
+    .stats { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-top: 20px; }
+    .stat-item { background: #f8f9fa; border-radius: 12px; padding: 16px; text-align: center; }
+    .stat-label { color: #666; font-size: 12px; margin-bottom: 4px; }
+    .stat-value { font-size: 24px; font-weight: bold; color: #333; }
+    .stat-value.revenue { color: #e74c3c; }
+    .stat-value.trend.up { color: #27ae60; }
+    .stat-value.trend.down { color: #e74c3c; }
+    .trend-icon { font-size: 16px; }
+    .top-dishes { margin-top: 20px; }
+    .section-title { font-size: 16px; font-weight: bold; color: #333; margin-bottom: 12px; }
+    .dish-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+    .dish-name { color: #333; }
+    .dish-sales { color: #666; }
+    .analysis { margin-top: 20px; background: #fff3cd; border-left: 4px solid #ffc107; padding: 12px 16px; border-radius: 0 8px 8px 0; }
+    .analysis-title { font-weight: bold; color: #856404; margin-bottom: 8px; }
+    .analysis-content { color: #856404; font-size: 13px; line-height: 1.6; }
+    .footer { text-align: center; margin-top: 20px; color: #999; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="report">
+    <div class="header">
+      <div class="store-name">🍽️ ${data.storeName}</div>
+      <div class="date">📅 ${data.date} 经营日报</div>
+    </div>
+    <div class="stats">
+      <div class="stat-item">
+        <div class="stat-label">当日营业额</div>
+        <div class="stat-value revenue">¥${(data.revenue || 0).toLocaleString()}</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">客流量</div>
+        <div class="stat-value">${data.customerCount || 0}人</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">客单价</div>
+        <div class="stat-value">¥${(data.avgTicket || 0).toFixed(2)}</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">环比趋势</div>
+        <div class="stat-value trend ${(data.trend >= 0 ? 'up' : 'down')}">
+          ${data.trend >= 0 ? '↑' : '↓'} ${Math.abs(data.trend || 0).toFixed(1)}%
+        </div>
+      </div>
+    </div>
+    <div class="top-dishes">
+      <div class="section-title">🔥 热销菜品</div>
+      ${(data.topDishes || []).slice(0, 5).map((dish, i) => `
+      <div class="dish-item">
+        <span class="dish-name">${i + 1}. ${dish.name || dish}</span>
+        <span class="dish-sales">${dish.sales || '-'}</span>
+      </div>
+      `).join('')}
+    </div>
+    ${data.analysis ? `
+    <div class="analysis">
+      <div class="analysis-title">💡 AI分析建议</div>
+      <div class="analysis-content">${data.analysis}</div>
+    </div>
+    ` : ''}
+    <div class="footer">生成时间: ${data.generatedAt}</div>
+  </div>
+</body>
+</html>`;
+}
 
 module.exports = router;
