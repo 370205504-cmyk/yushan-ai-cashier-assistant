@@ -26,7 +26,7 @@ class YinbaoAdapter {
       .map(key => `${key}=${params[key]}`)
       .join('&');
     return crypto
-      .createHash('md5')
+      .createHash('sha256')
       .update(`${sortedParams}&appKey=${this.appKey}`)
       .digest('hex');
   }
