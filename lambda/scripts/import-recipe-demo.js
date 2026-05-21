@@ -8,6 +8,9 @@ async function importRecipeDemoData() {
     console.log('🍳 开始导入配方管理Demo数据...\n');
     
     try {
+        // 确保数据库已初始化
+        await db.initialize();
+        
         // 1. 先导入分类
         console.log('📋 导入食材和菜品分类...');
         const ingredientCategories = [

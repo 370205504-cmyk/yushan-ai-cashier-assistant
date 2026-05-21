@@ -29,7 +29,8 @@ const SQL_INJECTION_PATTERNS = [
 ];
 
 const ALLOWED_SQL_COMMANDS = [
-  'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'CALL', 'SHOW', 'DESCRIBE'
+  'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'CALL', 'SHOW', 'DESCRIBE',
+  'CREATE', 'DROP', 'ALTER', 'INDEX', 'TRUNCATE', 'INSERT OR IGNORE'
 ];
 
 const MAX_QUERY_LENGTH = 5000;
@@ -151,7 +152,7 @@ class Database {
     );
 
     // NOW() -> datetime('now', 'localtime')
-    result = result.replace(/\bNOW\(\)/g, "datetime('now', 'localtime')");
+    result = result.replace(/NOW\(\)/gi, "datetime('now', 'localtime')");
 
     // DATE() -> date()
     result = result.replace(/\bDATE\(/g, "date(");

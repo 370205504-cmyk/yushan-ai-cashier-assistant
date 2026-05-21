@@ -108,7 +108,7 @@ class AuthService {
 
       // 更新最后登录时间
       await db.query(
-        'UPDATE users SET last_login = datetime("now", "localtime") WHERE id = ?',
+        "UPDATE users SET last_login = datetime('now', 'localtime') WHERE id = ?",
         [user.id]
       );
 

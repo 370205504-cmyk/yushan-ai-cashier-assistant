@@ -3,13 +3,14 @@
  */
 const path = require('path');
 const fs = require('fs');
-const { init } = require('../database/db');
+const db = require('./db');
 
 async function initRecipeDatabase() {
     console.log('📦 开始初始化配方管理数据库...');
     
     try {
-        const db = await init();
+        // 先确保数据库已初始化
+        await db.initialize();
         
         // 读取SQL脚本
         const sqlPath = path.join(__dirname, 'init-recipe-cost.sql');
@@ -32,14 +33,15 @@ CREATE TABLE IF NOT EXISTS ingredient_categories (
   updated_at DATETIME DEFAULT (datetime('now', 'localtime'))
 );
 
--- 插入分类
 INSERT OR IGNORE INTO ingredient_categories (id, name, icon, sort_order) VALUES
 (1, '肉类', '🥩', 1),
 (2, '蔬菜', '🥬', 2),
 (3, '水产', '🐟', 3),
 (4, '禽蛋', '🥚', 4),
 (5, '粮油调料', '🧂', 5),
-(6, '其他', '📦', 10);
+(6, '豆制品', '🫘', 6),
+(7, '菌菇类', '🍄', 7),
+(8, '米面主食', '🍚', 8);
 
 -- 食材表
 CREATE TABLE IF NOT EXISTS ingredients (
@@ -75,14 +77,13 @@ CREATE TABLE IF NOT EXISTS dish_categories (
   updated_at DATETIME DEFAULT (datetime('now', 'localtime'))
 );
 
--- 插入菜品分类
 INSERT OR IGNORE INTO dish_categories (id, name, icon, sort_order) VALUES
 (1, '招牌菜', '⭐', 1),
 (2, '凉菜', '🥗', 2),
 (3, '热菜', '🍳', 3),
 (4, '汤羹', '🍲', 4),
 (5, '主食', '🍚', 5),
-(6, '其他', '📦', 10);
+(6, '饮品', '🥤', 6);
 
 -- 菜品表
 CREATE TABLE IF NOT EXISTS dishes (
@@ -172,9 +173,8 @@ CREATE TABLE IF NOT EXISTS price_history (
         
         for (const stmt of statements) {
             try {
-                await db.run(stmt);
+                await db.query(stmt);
             } catch (e) {
-                // 忽略表已存在的错误
                 if (!e.message.includes('already exists')) {
                     console.warn('⚠️  执行SQL出错:', e.message);
                 }
@@ -183,7 +183,7 @@ CREATE TABLE IF NOT EXISTS price_history (
         
         console.log('✅ 配方管理数据库表创建完成');
         
-        // 检查并创建索引
+        // 创建索引
         const indexSQLs = [
             'CREATE INDEX IF NOT EXISTS idx_ingredients_category ON ingredients(category_id)',
             'CREATE INDEX IF NOT EXISTS idx_ingredients_name ON ingredients(name)',
@@ -194,7 +194,7 @@ CREATE TABLE IF NOT EXISTS price_history (
         
         for (const idxSQL of indexSQLs) {
             try {
-                await db.run(idxSQL);
+                await db.query(idxSQL);
             } catch (e) {
                 // 忽略索引已存在的错误
             }
@@ -202,7 +202,6 @@ CREATE TABLE IF NOT EXISTS price_history (
         
         console.log('✅ 数据库索引创建完成');
         
-        await db.close();
         console.log('\n🎉 配方管理数据库初始化成功！');
         
     } catch (error) {
@@ -211,7 +210,6 @@ CREATE TABLE IF NOT EXISTS price_history (
     }
 }
 
-// 如果直接运行此文件
 if (require.main === module) {
     initRecipeDatabase().catch(err => {
         console.error(err);

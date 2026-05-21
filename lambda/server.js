@@ -1,6 +1,7 @@
 const express = require('express');
 const app = express();
 const path = require('path');
+const db = require('./database/db');
 
 // 简化版本，先让服务跑起来
 app.use(express.json());
@@ -65,23 +66,37 @@ app.get('/api/v1/health', (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
-  console.log('');
-  console.log('==========================================');
-  console.log('  🍳 雨姗AI收银助手已启动');
-  console.log('  🌐 访问地址: http://localhost:' + PORT);
-  console.log('==========================================');
-  console.log('');
-  console.log('📚 功能模块：');
-  console.log('  - 移动端: http://localhost:' + PORT + '/mobile');
-  console.log('  - 日报管理: http://localhost:' + PORT + '/daily-report');
-  console.log('  - 配方管理: http://localhost:' + PORT + '/recipe-management');
-  console.log('  - 登录页面: http://localhost:' + PORT + '/login');
-  console.log('');
-  console.log('🧪 测试账号：');
-  console.log('  - 用户名: admin');
-  console.log('  - 密码: admin123');
-  console.log('');
-});
+// 启动前初始化数据库
+async function startServer() {
+  try {
+    console.log('🗄️  初始化数据库连接...');
+    await db.initialize();
+    console.log('✅ 数据库连接成功');
+    
+    app.listen(PORT, () => {
+      console.log('');
+      console.log('==========================================');
+      console.log('  🍳 雨姗AI收银助手已启动');
+      console.log('  🌐 访问地址: http://localhost:' + PORT);
+      console.log('==========================================');
+      console.log('');
+      console.log('📚 功能模块：');
+      console.log('  - 移动端: http://localhost:' + PORT + '/mobile');
+      console.log('  - 日报管理: http://localhost:' + PORT + '/daily-report');
+      console.log('  - 配方管理: http://localhost:' + PORT + '/recipe-management');
+      console.log('  - 登录页面: http://localhost:' + PORT + '/login');
+      console.log('');
+      console.log('🧪 测试账号：');
+      console.log('  - 用户名: admin');
+      console.log('  - 密码: admin123');
+      console.log('');
+    });
+  } catch (error) {
+    console.error('❌ 启动失败:', error.message);
+    process.exit(1);
+  }
+}
+
+startServer();
 
 module.exports = app;
