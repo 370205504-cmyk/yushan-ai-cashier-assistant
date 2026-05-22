@@ -8,7 +8,11 @@ const jwt = require('jsonwebtoken');
 const db = require('../database/db');
 const logger = require('../utils/logger');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'yushan-ai-cashier-jwt-secret-key';
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  throw new Error('ERROR: JWT_SECRET environment variable is required in production. Please set JWT_SECRET in your .env file.');
+}
+
+const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-secret-key-not-for-production';
 const JWT_EXPIRES = '7d';
 
 class AuthService {

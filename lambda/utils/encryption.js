@@ -2,10 +2,12 @@ const crypto = require('crypto');
 
 const algorithm = 'aes-256-cbc';
 
-// 安全警告：生产环境必须修改默认密钥！
-const defaultKey = 'yushan-ai-cashier-encryption-key-change-this-in-production!';
+if (process.env.NODE_ENV === 'production' && !process.env.ENCRYPTION_KEY) {
+  throw new Error('ERROR: ENCRYPTION_KEY environment variable is required in production. Please set ENCRYPTION_KEY in your .env file.');
+}
+
 const isUsingDefaultKey = !process.env.ENCRYPTION_KEY;
-const key = Buffer.from(process.env.ENCRYPTION_KEY || defaultKey, 'utf8').slice(0, 32);
+const key = Buffer.from(process.env.ENCRYPTION_KEY || 'dev-only-encryption-key-not-for-production', 'utf8').slice(0, 32);
 
 if (isUsingDefaultKey) {
   console.warn('⚠️  【安全警告】使用默认加密密钥！生产环境请设置 ENCRYPTION_KEY 环境变量');

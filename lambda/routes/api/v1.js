@@ -1,18 +1,20 @@
 const express = require('express');
-const orderRoutes = require('../order');
-const dishesRoutes = require('../dishes');
-const cartRoutes = require('../cart');
-const memberRoutes = require('../member');
-const paymentRoutes = require('../payment');
-const userDataRoutes = require('../userData');
 
 const router = express.Router();
 
-router.use('/orders', orderRoutes);
-router.use('/dishes', dishesRoutes);
-router.use('/cart', cartRoutes);
-router.use('/member', memberRoutes);
-router.use('/payment', paymentRoutes);
-router.use('/user', userDataRoutes);
+router.get('/', (req, res) => {
+  res.json({
+    success: true,
+    message: 'API v1 - 基础功能',
+    endpoints: [
+      '/api/v1/daily-report',
+      '/api/v1/auth',
+      '/api/v1/recipe',
+      '/api/v1/pricing',
+      '/api/v1/store',
+      '/api/v1/sync'
+    ]
+  });
+});
 
 module.exports = router;
