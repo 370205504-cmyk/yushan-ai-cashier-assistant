@@ -1,0 +1,36 @@
+/*
+ * HBuilderX 项目配置文件
+ * 雨姗AI收银助手 - 桌面端打包配置
+ */
+
+{
+    "name": "雨姗AI收银助手",
+    "description": "雨姗AI收银助手 - 自然语义智能体",
+    "version": "5.2.0",
+    "type": "nodejs",
+    "projectType": "web",
+    "buildOptions": {
+        "target": "desktop",
+        "platform": "windows"
+    },
+    "main": "electron-main.js",
+    "homepage": "http://localhost:3000",
+    "startup": {
+        "entry": "lambda/server.js",
+        "port": 3000
+    },
+    "resources": {
+        "webRoot": "lambda/web",
+        "serverRoot": "lambda"
+    },
+    "dependencies": {
+        "electron": "^28.3.3",
+        "electron-builder": "^24.13.3"
+    },
+    "scripts": {
+        "dev": "node lambda/server.js",
+        "electron": "electron .",
+        "build": "npm run build:win",
+        "build:win": "electron-builder --win"
+    }
+}
