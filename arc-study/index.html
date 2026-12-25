@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>用一道圆弧，拍出我的家乡 · 镜头系统拆解</title>
+<style>
+  :root{
+    --bg:#0a0a0b; --panel:#111113; --panel2:#161618;
+    --ink:#ece7dc; --dim:#8b867c; --dim2:#5d5a54;
+    --line:rgba(236,231,220,.10); --line2:rgba(236,231,220,.055);
+    --acc:#c8582f; --gold:#c9a34e; --teal:#4e8885; --rose:#b5636f;
+    --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+    --sans:"PingFang SC","Noto Sans CJK SC","Hiragino Sans GB",-apple-system,"Segoe UI",sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+       -webkit-font-smoothing:antialiased;line-height:1.85;font-size:15.5px;
+       letter-spacing:.01em;overflow-x:hidden}
+  ::selection{background:var(--acc);color:#fff}
+  a{color:inherit}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 40px}
+  .mono{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+  .rule{height:1px;background:var(--line);width:100%}
+  #progress{position:fixed;top:0;left:0;height:2px;background:var(--acc);width:0;z-index:99;transition:width .1s linear}
+
+  /* ---------- hero ---------- */
+  header{position:relative;padding:110px 0 70px;overflow:hidden}
+  .arc-deco{position:absolute;right:-260px;top:-180px;width:900px;height:900px;border-radius:50%;
+    border:1px solid rgba(201,163,78,.16);pointer-events:none}
+  .arc-deco:after{content:"";position:absolute;inset:90px;border-radius:50%;
+    border:1px solid rgba(201,163,78,.09)}
+  .kicker{display:flex;gap:14px;align-items:center;margin-bottom:34px}
+  .kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--acc)}
+  h1{text-wrap:balance;font-family:var(--serif);font-weight:400;font-size:clamp(40px,6.4vw,76px);
+     line-height:1.12;letter-spacing:.02em;margin:0 0 26px;position:relative}
+  h1 .thin{color:#a9a29a}
+  .lede{font-size:clamp(15px,1.5vw,18px);color:#c9c4b9;max-width:660px;line-height:1.9;margin:0 0 40px}
+  .lede b{color:var(--ink);font-weight:500}
+  .src{display:flex;flex-wrap:wrap;gap:28px;font-family:var(--mono);font-size:11px;
+       letter-spacing:.12em;color:var(--dim2);border-top:1px solid var(--line2);padding-top:18px}
+  .src span b{color:var(--dim);font-weight:400}
+
+  /* ---------- stat strip ---------- */
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);
+         border-bottom:1px solid var(--line);margin-top:64px}
+  .stat{padding:26px 18px 24px;border-right:1px solid var(--line2)}
+  .stat:last-child{border-right:0}
+  .stat .n{font-family:var(--serif);font-size:34px;line-height:1;letter-spacing:.01em}
+  .stat .n small{font-size:13px;font-family:var(--mono);letter-spacing:.06em;color:var(--dim);margin-left:3px}
+  .stat .l{font-size:11.5px;color:var(--dim);margin-top:12px;letter-spacing:.06em;line-height:1.5}
+
+  /* ---------- sections ---------- */
+  section{padding:104px 0 0}
+  .shead{display:grid;grid-template-columns:96px 1fr;gap:24px;align-items:start;
+         border-top:1px solid var(--line);padding-top:22px;margin-bottom:52px}
+  .shead .idx{font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:var(--acc);padding-top:6px}
+  .shead h2{text-wrap:balance;font-family:var(--serif);font-weight:400;font-size:clamp(26px,3.4vw,40px);
+            line-height:1.3;margin:0 0 14px;letter-spacing:.02em}
+  .shead p{margin:0;color:var(--dim);max-width:720px;font-size:14.5px;line-height:1.9}
+
+  .thesis{text-wrap:balance;font-family:var(--serif);font-size:clamp(22px,3vw,34px);line-height:1.62;
+          letter-spacing:.02em;max-width:980px;margin:0 0 46px;color:#ded9ce}
+  .thesis em{font-style:normal;color:var(--acc)}
+  .note{font-size:12.5px;color:var(--dim2);line-height:1.8;letter-spacing:.02em}
+
+  /* ---------- find list ---------- */
+  .finds{display:grid;gap:0;border-top:1px solid var(--line2)}
+  .find{display:grid;grid-template-columns:64px 1fr;gap:26px;padding:30px 0;border-bottom:1px solid var(--line2)}
+  .find .no{font-family:var(--mono);font-size:12px;color:var(--dim2);letter-spacing:.14em;padding-top:5px}
+  .find h3{margin:0 0 8px;font-size:17px;font-weight:500;letter-spacing:.02em}
+  .find p{margin:0;color:var(--dim);font-size:14px;line-height:1.85;max-width:760px}
+  .find p b{color:#cdc8bd;font-weight:400}
+
+  /* ---------- chart ---------- */
+  .chartbox{background:var(--panel);border:1px solid var(--line2);padding:26px 24px 14px;position:relative}
+  .chartbox svg{display:block;width:100%;height:auto}
+  .legend{display:flex;gap:22px;flex-wrap:wrap;margin:18px 0 6px;font-family:var(--mono);
+          font-size:10.5px;letter-spacing:.12em;color:var(--dim)}
+  .legend i{display:inline-block;width:9px;height:9px;margin-right:7px;vertical-align:-1px}
+
+  /* ---------- acts ---------- */
+  .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line2);
+        border:1px solid var(--line2);margin-top:34px}
+  .act{background:var(--panel);padding:22px 20px 24px}
+  .act .tag{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim2)}
+  .act .big{font-family:var(--serif);font-size:26px;margin:10px 0 4px}
+  .act .big small{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.08em}
+  .act p{margin:12px 0 0;font-size:12.5px;color:var(--dim);line-height:1.75}
+
+  /* ---------- shot grid ---------- */
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .shot{background:var(--panel);border:1px solid var(--line2);cursor:zoom-in;
+        transition:transform .35s cubic-bezier(.2,.7,.2,1),border-color .35s;position:relative}
+  .shot:hover{transform:translateY(-3px);border-color:rgba(236,231,220,.2)}
+  .shot .thumb{position:relative;aspect-ratio:16/9;overflow:hidden;background:#000}
+  .shot .thumb img{width:100%;height:100%;object-fit:cover;display:block;
+    filter:saturate(.98);transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+  .shot:hover .thumb img{transform:scale(1.035)}
+  .shot .tcX{position:absolute;left:8px;bottom:8px;font-family:var(--mono);font-size:10px;
+    letter-spacing:.08em;color:#fff;background:rgba(0,0,0,.55);padding:3px 6px;backdrop-filter:blur(4px)}
+  .shot .meta{padding:10px 11px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .shot .cn{font-family:var(--serif);font-size:14.5px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shot .dur{font-family:var(--mono);font-size:10px;color:var(--dim2);letter-spacing:.06em;flex:none}
+  .shot .tag2{position:absolute;right:8px;bottom:8px;font-size:10px;letter-spacing:.06em;
+    color:#ded9ce;background:rgba(0,0,0,.5);padding:3px 6px;opacity:0;transition:opacity .3s}
+  .shot:hover .tag2{opacity:1}
+  .actlabel{grid-column:1/-1;display:flex;align-items:center;gap:16px;margin:26px 0 2px}
+  .actlabel .t{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--acc)}
+  .actlabel .l{flex:1;height:1px;background:var(--line2)}
+
+  /* ---------- lightbox ---------- */
+  #lb{position:fixed;inset:0;background:rgba(6,6,7,.94);display:none;z-index:100;
+      align-items:center;justify-content:center;padding:5vh 5vw;backdrop-filter:blur(8px)}
+  #lb.on{display:flex}
+  #lb img{max-width:100%;max-height:74vh;border:1px solid var(--line)}
+  #lb .cap{position:absolute;bottom:5vh;left:0;right:0;text-align:center;color:var(--dim);
+           font-family:var(--mono);font-size:11px;letter-spacing:.14em}
+
+  /* ---------- type spec ---------- */
+  .speclay{display:grid;grid-template-columns:1.25fr .75fr;gap:28px;align-items:start}
+  .frameSpec{position:relative;background:#2a1214;border:1px solid var(--line);
+    aspect-ratio:16/9;overflow:hidden;background-size:cover;background-position:center}
+  .frameSpec .ruler{position:absolute;left:0;top:0;bottom:0;width:1px;background:rgba(200,88,47,.55)}
+  .frameSpec .hline{position:absolute;left:0;right:0;height:1px;background:rgba(255,255,255,.35)}
+  .frameSpec .mark{position:absolute;left:10px;font-family:var(--mono);font-size:9.5px;
+    letter-spacing:.06em;color:#fff;background:rgba(0,0,0,.55);padding:2px 5px;transform:translateY(-50%)}
+  table.spec{width:100%;border-collapse:collapse;font-size:13px}
+  table.spec td{padding:13px 0;border-bottom:1px solid var(--line2);color:var(--dim);vertical-align:top}
+  table.spec td:first-child{width:104px;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--dim2);padding-right:14px}
+  table.spec b{color:var(--ink);font-weight:500}
+  table.spec .v{font-family:var(--mono);font-size:12px;color:var(--gold)}
+
+  /* ---------- 8-up ---------- */
+  .eight{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+  .eight figure{margin:0;position:relative;aspect-ratio:1/1;overflow:hidden;background:#000}
+  .eight img{width:100%;height:100%;object-fit:cover;filter:saturate(.95)}
+  .eight figcaption{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 9px;font-size:11.5px;
+    letter-spacing:.08em;color:#f0ece2;background:linear-gradient(transparent,rgba(0,0,0,.82))}
+
+  /* ---------- pairs ---------- */
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .pair figure{margin:0}
+  .pair img{width:100%;display:block;border:1px solid var(--line2)}
+  .pair figcaption{margin-top:10px;font-size:12px;color:var(--dim);letter-spacing:.03em}
+  .pair figcaption b{color:var(--ink);font-weight:400}
+
+  /* ---------- table ---------- */
+  table.bj{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+  table.bj th{text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:.16em;
+    color:var(--dim2);font-weight:400;padding:0 12px 12px 0;border-bottom:1px solid var(--line)}
+  table.bj td{padding:13px 12px 13px 0;border-bottom:1px solid var(--line2);color:#c7c2b7;vertical-align:top}
+  table.bj td:first-child{font-family:var(--mono);font-size:10.5px;color:var(--dim2);width:44px}
+  table.bj td:nth-child(2){color:var(--ink);width:210px}
+  table.bj td:nth-child(3){width:170px;color:var(--gold);font-size:12.5px}
+  table.bj td b{font-weight:400;color:#ebe6da}
+
+  /* ---------- formula ---------- */
+  .formula{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:26px 0 10px}
+  .formula span{padding:9px 14px;border:1px solid var(--line);font-size:13px;color:#ddd8cd;background:var(--panel)}
+  .formula i{color:var(--acc);font-style:normal;font-family:var(--mono);font-size:11px}
+
+  /* ---------- sop ---------- */
+  .sop{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line2);border:1px solid var(--line2)}
+  .sop > div{background:var(--panel);padding:22px 18px 24px}
+  .sop h4{margin:0 0 14px;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--acc);font-weight:400}
+  .sop ul{margin:0;padding-left:0;list-style:none}
+  .sop li{font-size:12.5px;color:var(--dim);line-height:1.8;padding-left:13px;position:relative;margin-bottom:7px}
+  .sop li:before{content:"";position:absolute;left:0;top:9px;width:4px;height:4px;border-radius:50%;background:var(--dim2)}
+  .sop li b{color:#cdc8bd;font-weight:400}
+
+  footer{margin-top:110px;padding:40px 0 80px;border-top:1px solid var(--line);font-size:12px;color:var(--dim2);line-height:1.9}
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+  .no-js .reveal{opacity:1;transform:none}
+  @media print{.reveal{opacity:1!important;transform:none!important}}
+
+  @media (max-width:900px){
+    .wrap{padding:0 22px}
+    .stats{grid-template-columns:repeat(3,1fr)}
+    .stat:nth-child(3){border-right:0}
+    .stat{border-bottom:1px solid var(--line2)}
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .acts,.sop{grid-template-columns:repeat(2,1fr)}
+    .speclay{grid-template-columns:1fr}
+    .eight{grid-template-columns:repeat(2,1fr)}
+    .shead{grid-template-columns:1fr;gap:8px}
+    table.bj td:nth-child(2){width:auto}
+  }
+</style>
+</head>
+<body class="no-js">
+<script>document.body.classList.remove("no-js")</script>
+<div id="progress"></div>
+
+<div class="wrap">
+
+<header>
+  <div class="arc-deco"></div>
+  <div class="kicker reveal"><span class="dot"></span><span class="mono">Shot-by-shot breakdown / 逐帧拆解</span></div>
+  <h1 class="reveal">用一道圆弧<br><span class="thin">拍出我的家乡</span></h1>
+  <p class="lede reveal">武汉 · 30 秒 · <b>46 个镜头</b> · <b>45 次剪辑</b>。<br>
+  这支片子最容易被误读成"圆形转场炫技"，但逐帧看下来，全片<b>一次转场特效都没有</b>——45 次切割全部是硬切。
+  真正被统一起来的东西在更前面：<b>取景</b>。</p>
+  <div class="src reveal">
+    <span>源片 <b>@大鱼v · 抖音</b></span>
+    <span>时长 <b>30.0s</b></span>
+    <span>画幅 <b>1920×1080 · 30fps</b></span>
+    <span>测量 <b>逐帧 / 频谱 / 响度 / 像素</b></span>
+    <span><a href="https://v.douyin.com/nwbyL6JKD0U/" target="_blank" rel="noopener" style="color:#8b867c;text-decoration:none;border-bottom:1px solid rgba(236,231,220,.25)">打开源片 ↗</a></span>
+  </div>
+
+  <div class="stats reveal">
+    <div class="stat"><div class="n">46</div><div class="l">镜头总数</div></div>
+    <div class="stat"><div class="n">0.65<small>s</small></div><div class="l">平均镜长</div></div>
+    <div class="stat"><div class="n">0.20<small>s</small></div><div class="l">最短镜长（6 帧）</div></div>
+    <div class="stat"><div class="n">0</div><div class="l">转场特效</div></div>
+    <div class="stat"><div class="n">3.4<small>dB</small></div><div class="l">切点相对镜中的响度抬升</div></div>
+    <div class="stat"><div class="n">±30<small>ms</small></div><div class="l">切点与音频瞬态的偏差</div></div>
+  </div>
+</header>
+
+<!-- ================= 01 ================= -->
+<section id="s1">
+  <div class="shead reveal">
+    <div class="idx">01</div>
+    <div>
+      <h2>先把结论说了</h2>
+      <p>如果只允许记一句话：<b style="color:#ddd8cd;font-weight:400">它不是在剪镜头，是在剪形状。</b>
+      下面五条，是这条片子真正起作用的地方，后面每一节都是它们的证据。</p>
+    </div>
+  </div>
+
+  <p class="thesis reveal">全片 45 次剪辑，<em>没有一次是转场</em>。<br>
+  被重复的不是过渡方式，而是每帧画面里的那一条弧。</p>
+
+  <div class="finds">
+    <div class="find reveal">
+      <div class="no">A</div>
+      <div>
+        <h3>取景法代替转场法</h3>
+        <p>绝大多数同类片会做"圆形遮罩转场"——一个圆从画面中心放大切开。这条片子反过来：
+        <b>先把每个镜头拍成圆的，然后直接硬切。</b>观众感觉"很顺"，不是因为过渡，而是因为
+        切点两侧的<b>形状位置几乎不动</b>：弧顶在同一高度，主体在同一条中轴上。这是形匹配（shape match），不是转场。</p>
+      </div>
+    </div>
+    <div class="find reveal">
+      <div class="no">B</div>
+      <div>
+        <h3>第 1.5 秒就把规则交代完了</h3>
+        <p>第二镜"扇里江城"：一把画着黄鹤楼的团扇，扇面上的塔与实景对位。
+        它不是在展示文创，而是在<b>当众立规矩</b>——"接下来每一个画面，都会有一把圆形的框"。
+        观众一旦接受了这条规则，后面 44 次硬切都不会觉得跳。</p>
+      </div>
+    </div>
+    <div class="find reveal">
+      <div class="no">C</div>
+      <div>
+        <h3>速度是分段的，不是渐变的</h3>
+        <p>四个段落的平均镜长：<b>1.16s → 0.71s → 0.33s → 2.17s</b>。
+        不是缓慢加速，而是每进入一个新段落就把镜长砍掉一半，最后再用一个近乎静止的长镜落地。
+        阶梯式加速比线性加速更能制造"被推着走"的体感。</p>
+      </div>
+    </div>
+    <div class="find reveal">
+      <div class="no">D</div>
+      <div>
+        <h3>声音只负责节拍，不负责叙事</h3>
+        <p>全片无人声旁白。音频是铺底 + 每次切点一记冲击/气流声：切点处的峰值比镜中中位数高 <b>3.4dB</b>，
+        切点与音频瞬态的偏差在 <b>±30ms</b> 内。叙事全部交给发布文案——这是抖音语境里最省也最有效的分工。</p>
+      </div>
+    </div>
+    <div class="find reveal">
+      <div class="no">E</div>
+      <div>
+        <h3>结构本身就是一个圆</h3>
+        <p>结尾用满月承载片名（"用一道圆弧，拍出我的家乡"），2 秒后回到开场第一个镜头，
+        首尾同帧。文案最后一句是"原来，故乡是一个圆"——<b>画面给证据，文案给结论</b>，而结构自己又闭成了一个环。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 02 ================= -->
+<section id="s2">
+  <div class="shead reveal">
+    <div class="idx">02</div>
+    <div>
+      <h2>节奏结构：一条阶梯下坡</h2>
+      <p>下面是 46 个镜头的实测镜长（按时间轴排列，柱高＝该镜头时长）。四段的分界不是感觉，是我用帧差检测出来的 45 个切点。</p>
+    </div>
+  </div>
+
+  <div class="chartbox reveal">
+    <div id="rhythm"></div>
+    <div class="legend">
+      <span><i style="background:#4e8885"></i>第一段 立规矩（7 镜）</span>
+      <span><i style="background:#c9a34e"></i>第二段 铺生活（14 镜）</span>
+      <span><i style="background:#c8582f"></i>第三段 快切（23 镜）</span>
+      <span><i style="background:#b9b2a4"></i>第四段 落地（2 镜）</span>
+    </div>
+  </div>
+
+  <div class="acts reveal">
+    <div class="act">
+      <div class="tag">ACT I · 00:00 – 00:08</div>
+      <div class="big">1.16s <small>×7</small></div>
+      <p>地标与江湖。每个镜头都够长，观众来得及"认清这是武汉"：东湖、黄鹤楼、长江大桥、武汉站、江汉关。</p>
+    </div>
+    <div class="act">
+      <div class="tag">ACT II · 00:08 – 00:18</div>
+      <div class="big">0.71s <small>×14</small></div>
+      <p>从城市切到肌理：里分、银杏、樱花、露珠、莲蓬、藕孔。物体变小，圆变得更"实"。</p>
+    </div>
+    <div class="act">
+      <div class="tag">ACT III · 00:18 – 00:25.7</div>
+      <div class="big">0.33s <small>×23</small></div>
+      <p>过早 → 非遗 → 夜色。一镜一形，6–12 帧一个，观众读不到内容，只读到"圆在换"。这是全片最像音乐的一分钟。</p>
+    </div>
+    <div class="act">
+      <div class="tag">ACT IV · 00:25.7 – 00:30</div>
+      <div class="big">2.17s <small>×2</small></div>
+      <p>满月点题（1.86s）+ 回到首帧（2.47s）。刹车踩到底，把 25 秒的加速度一次收掉。</p>
+    </div>
+  </div>
+
+  <p class="note reveal" style="margin-top:22px">
+    值得单独说的一点：第三段 23 个镜头里，最短的只有 <b style="color:#b9b2a4">0.20 秒（6 帧）</b>——
+    "吉庆街·灯火"和"两岸灯火"都是 6 帧。这不是手抖，是精确到帧的取舍：
+    快切段每个镜头只需要交付一个"形状信号"，6 帧足够大脑记住轮廓，不够大脑读取内容。这正是它看起来"贵"的原因。
+  </p>
+</section>
+
+<!-- ================= 03 ================= -->
+<section id="s3">
+  <div class="shead reveal">
+    <div class="idx">03</div>
+    <div>
+      <h2>46 镜全表</h2>
+      <p>按时间顺序。每条标注了时间码、中文标题、时长，以及这一镜的“圆弧”到底是什么东西做的——这是全片真正的剧本。
+      <span class="mono" style="display:block;margin-top:10px;color:#6a665f">点击任意帧放大</span></p>
+    </div>
+  </div>
+  <div class="grid" id="shotgrid"></div>
+</section>
+
+<!-- ================= 04 ================= -->
+<section id="s4">
+  <div class="shead reveal">
+    <div class="idx">04</div>
+    <div>
+      <h2>“圆弧”的三个来源</h2>
+      <p>把 46 镜的圆拆开看，只有三种来源。理解这三种，就能复制这条片子——也能复制到任何一座城市。</p>
+    </div>
+  </div>
+
+  <div class="finds">
+    <div class="find reveal">
+      <div class="no">01</div>
+      <div>
+        <h3>光学：用镜头把直线掰弯</h3>
+        <p>武汉站穹顶、里分门洞、船首甲板、云海——这些画面里的弧不是设计出来的，是<b>鱼眼/超广角</b>给的。
+        大广角把建筑原本的直线在画幅边缘拉成曲线，于是"一条普通的走廊"变成了"一道弧"。
+        全片的镜头语言高度统一，说明它很可能是<b>一台机器为主</b>拍完的（8K 级全景/鱼眼运动相机），而不是多机混剪。</p>
+      </div>
+    </div>
+    <div class="find reveal">
+      <div class="no">02</div>
+      <div>
+        <h3>实物：去武汉找自带圆的东西</h3>
+        <p>月洞门、桥拱、钟面、团扇、油纸伞、露珠、荷苞、莲蓬、藕孔、面窝、汤碗、蒸笼、绣绷、铜镜、鼓沿、灯笼、烟花、满月。
+        这是一张<b>取景清单</b>，不是灵感——拍摄前就已经按“圆”筛过一遍武汉。
+        注意它连"面窝"（武汉特有的带孔圆环）都用上了：这是对本地物产的理解，不是通用素材库能给的。</p>
+      </div>
+    </div>
+    <div class="find reveal">
+      <div class="no">03</div>
+      <div>
+        <h3>构图：把弧压在画幅下半部</h3>
+        <p>几乎每一镜都遵守同一条版式：<b>主体居中、弧顶落在画幅 1/3–1/2 高度、上半部留给天空或虚焦</b>，
+        标题永远压在弧顶之上的负空间里，绝不压住主体。
+        正因为 46 个镜头共享这套版式，硬切时才"看起来像同一个镜头在换内容"。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="eight reveal" id="eight"></div>
+  <p class="note reveal">同一种形状的八种武汉说法：团扇 · 月洞门 · 钟面 · 露珠 · 莲蓬 · 藕孔 · 面窝 · 满月。</p>
+</section>
+
+<!-- ================= 05 ================= -->
+<section id="s5">
+  <div class="shead reveal">
+    <div class="idx">05</div>
+    <div>
+      <h2>剪辑机制：硬切为什么是顺的</h2>
+      <p>把切点前后的两帧并排看，会发现剪辑师配的不是"内容"，是"形状的位置"。</p>
+    </div>
+  </div>
+
+  <div class="pair reveal">
+    <figure>
+      <img src="assets/s02.jpg" alt="扇里江城">
+      <figcaption><b>#02 00:01.47 扇里江城</b> — 扇面上的塔，位于圆心偏上</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/s03.jpg" alt="黄鹤楼">
+      <figcaption><b>#03 00:02.60 黄鹤楼</b> — 门洞里的塔，同一位置、同一高度</figcaption>
+    </figure>
+  </div>
+  <p class="note reveal" style="margin-top:16px">
+    这两帧相隔 1.13 秒，从"一把扇子"切到"一座真实的楼"。观众不会觉得跳，因为：
+    塔在同一位置、弧顶在同一高度、红色调相近。剪辑师交换的是<b style="color:#b9b2a4">内容</b>，保留的是<b style="color:#b9b2a4">几何</b>。
+    全片 45 个切点都在做这件事——这也解释了为什么它敢一次转场都不用。
+  </p>
+
+  <div class="finds" style="margin-top:44px">
+    <div class="find reveal">
+      <div class="no">i</div>
+      <div>
+        <h3>每一镜内部都有微小运动</h3>
+        <p>硬切最怕"PPT 感"。这条片子每个镜头里都留了一点活的东西：水波、飞鸟、热气、人流、云、光斑呼吸。
+        它们不承担叙事，只负责证明"这是视频不是图片"。</p>
+      </div>
+    </div>
+    <div class="find reveal">
+      <div class="no">ii</div>
+      <div>
+        <h3>切点对齐的是音频，不是画面</h3>
+        <p>45 个切点与音频瞬态的偏差都在 ±30ms 内（1 帧＝33ms）。
+        也就是说：<b>先有节拍，再找切点</b>。画面是被音乐"推"着走的，所以快切段哪怕 6 帧一镜也不乱。</p>
+      </div>
+    </div>
+    <div class="find reveal">
+      <div class="no">iii</div>
+      <div>
+        <h3>景别在快切段反而变大</h3>
+        <p>进入 0.33s 的段落后，画面从"城市全景"变成了"碗、孔、环"的微距。
+        越到后面越靠近，速度越快、尺度越小——观众被一路推进到"细节里"，这也是情绪升高的物理原因。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 06 ================= -->
+<section id="s6">
+  <div class="shead reveal">
+    <div class="idx">06</div>
+    <div>
+      <h2>声音：每一次剪辑都有一记呼吸</h2>
+      <p>下面是实测的音频包络（每 0.5 秒一个采样点，纵轴 dBFS），竖线是 45 个切点。可以直观看到：切点几乎都落在能量起伏的位置上。</p>
+    </div>
+  </div>
+  <div class="chartbox reveal">
+    <div id="audioc"></div>
+    <div class="legend">
+      <span><i style="background:#c8582f"></i>音频包络 dBFS</span>
+      <span><i style="background:rgba(236,231,220,.45)"></i>切点（45）</span>
+      <span><i style="background:#4e8885"></i>频谱质心（亮度）</span>
+    </div>
+  </div>
+  <div class="acts reveal" style="grid-template-columns:repeat(3,1fr)">
+    <div class="act">
+      <div class="tag">LOUDNESS</div>
+      <div class="big">−14.5 <small>LUFS</small></div>
+      <p>整体响度，响度范围（LRA）5.9 LU。典型的短视频成片标准：够响、但还留了动态，不是压平的一条直线。</p>
+    </div>
+    <div class="act">
+      <div class="tag">ACCENT</div>
+      <div class="big">+3.4 <small>dB</small></div>
+      <p>切点处的峰值（−18.6dB）高于镜头中部的中位数（−22.0dB）。每一次剪辑都有一记轻冲击/气流，把注意力"钉"在新画面上。</p>
+    </div>
+    <div class="act">
+      <div class="tag">TIMBRE</div>
+      <div class="big">1.3k → 2.0k <small>Hz</small></div>
+      <p>频谱质心从前段 1.3kHz 升到后段 2.0kHz。声音越走越亮，和画面从湖光山色走向霓虹夜色完全同步。</p>
+    </div>
+  </div>
+  <p class="note reveal" style="margin-top:18px">
+    听感层面的结论（基于频谱结构判断）：<b style="color:#b9b2a4">全片没有人声旁白</b>，是纯音乐＋卡点音效；
+    30.0 秒处音频直接掐断，留出约 1.2 秒静默，让最后"武汉"两个字独自落地。
+    第一人称的叙事（"小时候总觉得武汉很大……"）全部放在发布文案里——视频负责情绪，文案负责故事，这是抖音生态里最高效的分工。
+  </p>
+</section>
+
+<!-- ================= 07 ================= -->
+<section id="s7">
+  <div class="shead reveal">
+    <div class="idx">07</div>
+    <div>
+      <h2>色彩：每段只押一个主色</h2>
+      <p>46 个镜头的平均色按时间排列。可以看到四段清晰的色域搬迁，段内靠明度变化，段与段之间用色相硬碰。</p>
+    </div>
+  </div>
+  <div class="chartbox reveal" style="padding:26px 24px 22px">
+    <div id="colorstrip" style="display:flex;gap:3px;height:74px"></div>
+    <div id="coloraxis" class="mono" style="display:flex;justify-content:space-between;margin-top:10px;color:#4f4c47"></div>
+    <div style="display:flex;gap:26px;flex-wrap:wrap;margin-top:22px;font-size:12.5px;color:var(--dim)">
+      <span><b style="color:#4e8885">青绿</b> 东湖 · 江湖 · 春</span>
+      <span><b style="color:#c9a34e">暖金</b> 银杏 · 过早 · 汤</span>
+      <span><b style="color:#c8582f">朱红</b> 非遗 · 灯火 · 焰火</span>
+      <span><b style="color:#5a7fb5">靛蓝</b> 夜色 · 光谷 · 摩天轮</span>
+      <span><b style="color:#cfc7b5">月白</b> 云海 · 满月 · 收尾</span>
+    </div>
+  </div>
+  <p class="note reveal" style="margin-top:18px">
+    一个容易被忽略的细节：段落切换时，色相是<b style="color:#b9b2a4">跳</b>的，不是渐变的。
+    比如 #04 正红落日 → #07 冷蓝站房、#21 暖黄热干面 → #29 铜绿编钟。
+    这种"色块硬碰"和硬切是同一种语法：不给你缓冲，只给你对比。
+  </p>
+</section>
+
+<!-- ================= 08 ================= -->
+<section id="s8">
+  <div class="shead reveal">
+    <div class="idx">08</div>
+    <div>
+      <h2>版式：两句字幕撑起整片气质</h2>
+      <p>标题系统极简但极严谨：中文宋体 + 英文无衬线大写 + 大字号差 + 大行距。以下为 1080p 帧上的实测值。</p>
+    </div>
+  </div>
+
+  <div class="speclay">
+    <div class="reveal">
+      <div class="frameSpec" id="frameSpec" style="background-image:url('assets/s03.jpg')">
+        <div class="ruler"></div>
+        <div class="hline" style="top:20.5%"></div><div class="mark" style="top:20.5%">20.5% 主标题行</div>
+        <div class="hline" style="top:31.5%"></div><div class="mark" style="top:31.5%">31.5% 副标题行</div>
+        <div style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(236,231,220,.22);transform:translateX(-50%)"></div>
+      </div>
+      <p class="note" style="margin-top:12px">参考帧 #03 黄鹤楼。两条横线是实测的文字行位置，竖线是画面中轴。</p>
+    </div>
+    <div class="reveal">
+      <table class="spec">
+        <tr><td>中文字</td><td><b>宋体 / 衬线</b>，中等字重，字面干净，情绪克制</td></tr>
+        <tr><td>中文字号</td><td><span class="v">44px @720p</span> ≈ 帧高 <b>6.1%</b>（1080p 约 66px）</td></tr>
+        <tr><td>中文字距</td><td>约 <span class="v">+0.06em</span>，紧而不挤，保持"印刷感"</td></tr>
+        <tr><td>英文字号</td><td><span class="v">15px @720p</span> ≈ 帧高 <b>2.1%</b>，约为中文的 1/3</td></tr>
+        <tr><td>英文字距</td><td>约 <span class="v">+0.25em</span> 全大写，靠字距撑气场</td></tr>
+        <tr><td>行距</td><td>中文行到英文行约 <b>11% 帧高</b>，几乎是"两行字各自独立"</td></tr>
+        <tr><td>位置</td><td>水平居中；纵向压在弧顶之上、天空或虚焦里，<b>永不压主体</b></td></tr>
+        <tr><td>首尾特例</td><td>"武汉"放大到 <span class="v">90px @720p</span>（12.5%），正好是内页的 <b>2 倍</b>，用字号宣告“这是片名”</td></tr>
+        <tr><td>文案策略</td><td>英文不是翻译，是气质：多用名词短语（YANGTZE SUNRISE / LIGHTS ON EAST LAKE），像画册图注</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 09 ================= -->
+<section id="s9">
+  <div class="shead reveal">
+    <div class="idx">09</div>
+    <div>
+      <h2>文案：把“圆”留到最后才说</h2>
+      <p>视频本身不解释任何东西。它用 28 秒把“圆”拍到饱和，然后把结论交给文案——发布文案的原文结构值得单独拆。</p>
+    </div>
+  </div>
+  <div class="finds">
+    <div class="find reveal"><div class="no">1</div><div>
+      <h3>空间：小时候觉得武汉很大</h3>
+      <p>"长江大桥好长，东湖怎么走都走不到头"——先建立<b>大</b>。</p></div></div>
+    <div class="find reveal"><div class="no">2</div><div>
+      <h3>时间：长大后才发现很小</h3>
+      <p>"小到一碗热干面、一口排骨藕汤，就能把我带回从前"——从空间转到<b>味觉记忆</b>，一句话把城市缩进碗里。</p></div></div>
+    <div class="find reveal"><div class="no">3</div><div>
+      <h3>对照：去过很多城市，还是多看两眼</h3>
+      <p>"可每次看到长江上的晚霞，还是会忍不住多看两眼"——用<b>离开</b>证明<b>归属</b>，比直接夸更可信。</p></div></div>
+    <div class="find reveal"><div class="no">4</div><div>
+      <h3>落点：原来，故乡是一个圆</h3>
+      <p>全片唯一一次说出“圆”。前面 28 秒的所有门洞、藕孔、月亮，都是为这一句做举证。
+      <b>先给证据，再给结论</b>——这是宣传片和广告片最本质的区别。</p></div></div>
+  </div>
+</section>
+
+<!-- ================= 10 ================= -->
+<section id="s10">
+  <div class="shead reveal">
+    <div class="idx">10</div>
+    <div>
+      <h2>复刻 SOP</h2>
+      <p>如果明天要照着做一条，按这四块执行就够了。参数是从成片反推的，不是"感觉"。</p>
+    </div>
+  </div>
+  <div class="sop reveal">
+    <div>
+      <h4>拍摄 / SHOOT</h4>
+      <ul>
+        <li><b>一台 8K 全景/鱼眼</b>为主力，保证"直线会变弧"的统一质感</li>
+        <li>配一台无人机（大远景交代城市）+ 一支微距（藕孔、露珠、茶汤）</li>
+        <li>每条素材只拍<b>一个圆</b>，不要在一个镜头里塞两个形状</li>
+        <li>构图统一：主体居中，弧顶压 1/3–1/2 高度，上半留白给标题</li>
+        <li>快门/帧率统一 30fps；每个镜头至少留 3 秒可用素材</li>
+      </ul>
+    </div>
+    <div>
+      <h4>剪辑 / CUT</h4>
+      <ul>
+        <li>四段节奏：<b>1.2s / 0.7s / 0.35s / 2.0s</b></li>
+        <li><b>全部硬切</b>，禁用任何转场插件（这是关键）</li>
+        <li>切点对齐音频瞬态，误差控制在 1 帧内</li>
+        <li>快切段每镜只保留 6–12 帧：够读形状，不够读内容</li>
+        <li>每段一个主色；跨段刻意让色相硬碰</li>
+      </ul>
+    </div>
+    <div>
+      <h4>包装 / TYPE</h4>
+      <ul>
+        <li>中文<b>宋体</b>＋英文无衬线大写，字号比 3:1</li>
+        <li>字距 +0.06em / +0.25em；居中；无描边无阴影</li>
+        <li>标题只放负空间，永不压主体</li>
+        <li>首尾片名放大到内页的 2 倍</li>
+        <li>英文用名词短语，不用完整句子</li>
+      </ul>
+    </div>
+    <div>
+      <h4>声音 / SOUND</h4>
+      <ul>
+        <li>铺底音乐 + <b>每次切点一记</b> whoosh / impact</li>
+        <li>无人声旁白；故事写在发布文案里</li>
+        <li>成片响度 <b>−14 LUFS</b> 左右，别压成一条直线</li>
+        <li>结尾前留 1–1.5 秒静默，让片名落地</li>
+        <li>音频亮度随画面一起走高（低频铺底 → 高频点亮）</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="thesis reveal" style="margin-top:56px;font-size:clamp(19px,2.3vw,26px)">
+    可复用的公式：<em>一座城 × 一种形状 × 一镜一形 × 全硬切 × 阶梯加速 × 卡点 × 用最纯的那个形点题 × 回到首帧</em>
+  </p>
+</section>
+
+<!-- ================= 11 ================= -->
+<section id="s11">
+  <div class="shead reveal">
+    <div class="idx">11</div>
+    <div>
+      <h2>迁移到北京：用一道圆弧，切开一座方城</h2>
+      <p>这套方法可以平移到任何城市，但北京有一个额外的戏剧性：<b>它是一座"方"的城</b>——棋盘路网、中轴线、方城方院。
+      所以北京版的主题句天然比武汉版更锋利：<b>圆是例外，方是规矩</b>。找圆的过程，本身就是一次对北京的重新观看。</p>
+    </div>
+  </div>
+
+  <table class="bj reveal">
+    <thead><tr><th>#</th><th>北京取景</th><th>圆弧载体</th><th>结构功能（对应武汉原片）</th></tr></thead>
+    <tbody>
+      <tr><td>01</td><td>景山万春亭俯瞰故宫</td><td>金色琉璃瓦海</td><td>开场定调（对应"武汉"东湖飞檐）</td></tr>
+      <tr><td>02</td><td>故宫角楼 · 护城河倒影</td><td>角楼＋倒影成圆</td><td>立规矩：第一次出现"完整圆"（对应拱桥倒影）</td></tr>
+      <tr><td>03</td><td>天坛祈年殿藻井 · 仰拍</td><td>同心圆藻井</td><td>把“圆”推到最神圣的一次（对应编钟）</td></tr>
+      <tr><td>04</td><td>圜丘坛中心石 · 俯拍</td><td>三层圆坛</td><td>纯几何，无干扰（对应铜镜）</td></tr>
+      <tr><td>05</td><td>回音壁弧墙</td><td>弧形砖墙</td><td>弧线最大化的一镜（对应绿道弧线）</td></tr>
+      <tr><td>06</td><td>钟鼓楼 · 鼓面特写</td><td>鼓面圆＋钉阵</td><td>声音段的视觉锚（对应江汉关钟面）</td></tr>
+      <tr><td>07</td><td>国子监辟雍 · 圆池</td><td>圆水＋方殿</td><td>"圆中方"的题眼，可以给 0.2 秒</td></tr>
+      <tr><td>08</td><td>白塔寺白塔</td><td>覆钵圆顶</td><td>中段的形状停顿（对应摩天轮）</td></tr>
+      <tr><td>09</td><td>胡同月亮门 / 门墩</td><td>月洞门</td><td>市井的圆（对应里分门洞）</td></tr>
+      <tr><td>10</td><td>十七孔桥 · 金光穿洞</td><td>桥拱连排＋倒影</td><td>全片最强的一镜，放在快切的中段（对应东湖拱桥）</td></tr>
+      <tr><td>11</td><td>大兴机场 · C 形柱与穹顶</td><td>穹顶流线</td><td>现代性（对应武汉站穹顶）</td></tr>
+      <tr><td>12</td><td>国家大剧院 · 水面穹顶</td><td>半球＋倒影</td><td>"人造月亮"，为结尾铺垫</td></tr>
+      <tr><td>13</td><td>鸟巢 · 钢结构</td><td>椭圆编织</td><td>快切段的节奏点</td></tr>
+      <tr><td>14</td><td>首钢园大跳台</td><td>抛物线</td><td>工业的弧（对应光谷星河）</td></tr>
+      <tr><td>15</td><td>铜锅涮肉 · 炭火</td><td>铜锅圆＋蒸汽</td><td>味觉段落开场（对应排骨藕汤）</td></tr>
+      <tr><td>16</td><td>糖葫芦 · 冰糖壳</td><td>球串＋糖壳高光</td><td>微距的圆（对应露珠）</td></tr>
+      <tr><td>17</td><td>面茶 / 豆汁碗</td><td>碗口圆</td><td>俯拍特写（对应热干面）</td></tr>
+      <tr><td>18</td><td>兔儿爷</td><td>圆脸泥塑</td><td>非遗的一镜（对应汉绣）</td></tr>
+      <tr><td>19</td><td>京剧盔头 / 脸谱</td><td>盔头弧＋珠饰</td><td>红的顶点（对应汉剧凤冠）</td></tr>
+      <tr><td>20</td><td>长安街车流长曝光</td><td>光的弧线</td><td>夜色起手（对应东湖流光）</td></tr>
+      <tr><td>21</td><td>中国尊 / CBD 环形天桥</td><td>圆环＋倒影</td><td>现代北京的收束（对应两岸灯火）</td></tr>
+      <tr><td>22</td><td>中秋满月 · 与角楼同框</td><td>满月</td><td>点题＋回到首帧（对应满月）</td></tr>
+    </tbody>
+  </table>
+  <p class="note reveal" style="margin-top:18px">
+    两个必须注意的差异：<br>
+    ① 北京的“圆”更<b>仪式化</b>（天坛、圜丘、辟雍），武汉的“圆”更<b>生活化</b>（面窝、藕孔、荷露）。所以北京版的情绪曲线应该更“从神到人”，而不是武汉版的“从江湖到厨房”。<br>
+    ② 北京可拍的大场景尺度更大、审批更难。建议把<b>低机位微距</b>（糖葫芦、铜锅、门墩、砖雕）拍足，用它们承担快切段——这类镜头成本最低，也最像"作者视角"。
+  </p>
+</section>
+
+<!-- ================= 12 ================= -->
+<section id="s12">
+  <div class="shead reveal">
+    <div class="idx">12</div>
+    <div><h2>最后一句话</h2></div>
+  </div>
+  <p class="thesis reveal" style="max-width:900px">
+    这条片子最值得学的，不是它有多好看，而是它<b style="color:#ece7dc;font-weight:400">有多克制</b>：
+    一个形状、两种字体、四个段落、零个转场。<br><br>
+    所有炫技都被删到只剩“取景”这一件事——然后把这一件事，重复了 46 遍。
+  </p>
+  <div class="formula reveal">
+    <span>一个形状</span><i>→</i><span>46 次取景</span><i>→</i><span>硬切</span><i>→</i><span>阶梯加速</span><i>→</i><span>卡点</span><i>→</i><span>点题</span><i>→</i><span>闭环</span>
+  </div>
+</section>
+
+<footer>
+  <div class="mono" style="margin-bottom:12px">测量方法 / METHOD</div>
+  镜头切点：15fps 逐帧差分＋局部峰值检测，阈值以上人工复核，共 45 个切点（误差 ±0.03s）。<br>
+  镜长与段落：由切点时间码直接计算。音频：单声道 22.05kHz 重采样，50ms 窗 RMS 包络＋FFT 频谱质心；EBU R128 响度测量。<br>
+  色彩：每镜中位帧画心区域平均色。版式：1080p 帧上以亮度阈值提取文字行包围盒实测。<br>
+  说明：分析基于平台压缩后的成片（1280×720 / 30fps，含水印），原片为 1920×1080；听感类结论（无人声旁白）由频谱结构推断，未经原始工程验证。<br>
+  <div style="margin-top:18px;color:#4f4c47">拆解对象：抖音 @大鱼v《用一道圆弧，拍出我的家乡武汉》 · 本文仅用于创作方法研究</div>
+</footer>
+
+</div>
+
+<div id="lb"><img alt=""><div class="cap"></div></div>
+
+<script>
+/* ---------- progress ---------- */
+addEventListener('scroll',()=>{
+  const h=document.documentElement;
+  document.getElementById('progress').style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';
+});
+/* ---------- reveal ---------- */
+(function(){
+  const els=document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)){els.forEach(e=>e.classList.add('in'));return}
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1,rootMargin:'0px 0px -40px 0px'});
+  els.forEach((el,i)=>{el.style.transitionDelay=(i%6)*40+'ms';io.observe(el)});
+})();
+</script>
+<script src="data.js"></script>
+<script>
+const D = window.SHOTS_DATA || {shots:[],audio:{t:[],db:[],cent:[]},cuts:[]};
+const S = D.shots, A = D.audio, CUTS = D.cuts;
+const ACTC = {1:'#4e8885',2:'#c9a34e',3:'#c8582f',4:'#b9b2a4'};
+
+/* ---------- rhythm chart ---------- */
+(function(){
+  const W=1000,H=330,padL=52,padR=16,padT=26,padB=54;
+  const x=t=>padL+(t/30)*(W-padL-padR);
+  const maxD=2.6, y=d=>H-padB-(d/maxD)*(H-padT-padB);
+  let s='';
+  // act bands
+  const bands=[[0,8.13,'I  立规矩'],[8.13,18,'II  铺生活'],[18,25.67,'III  快切'],[25.67,30,'IV  落地']];
+  bands.forEach((b,i)=>{
+    s+=`<rect x="${x(b[0])}" y="${padT-14}" width="${x(b[1])-x(b[0])}" height="${H-padT-padB+14}" fill="${ACTC[i+1]}" opacity=".045"/>`;
+    s+=`<text x="${x(b[0])+8}" y="${padT-2}" fill="${ACTC[i+1]}" font-family="ui-monospace,monospace" font-size="9.5" letter-spacing="1.6">${b[2]}</text>`;
+  });
+  // gridlines
+  [0,.5,1,1.5,2,2.5].forEach(v=>{
+    s+=`<line x1="${padL}" x2="${W-padR}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(236,231,220,.07)"/>`;
+    s+=`<text x="${padL-10}" y="${y(v)+3.5}" fill="#5d5a54" font-family="ui-monospace,monospace" font-size="9.5" text-anchor="end">${v}</text>`;
+  });
+  // bars
+  S.forEach(sh=>{
+    const bx=x(sh.start)+.8, bw=Math.max(2,x(sh.end)-x(sh.start)-1.6);
+    s+=`<rect x="${bx.toFixed(1)}" y="${y(sh.dur).toFixed(1)}" width="${bw.toFixed(1)}" height="${(H-padB-y(sh.dur)).toFixed(1)}"
+        fill="${ACTC[sh.act]}" opacity=".78"><title>#${sh.i} ${sh.cn} ${sh.dur}s</title></rect>`;
+  });
+  // x axis labels
+  for(let t=0;t<=30;t+=5){
+    s+=`<text x="${x(t)}" y="${H-padB+22}" fill="#5d5a54" font-family="ui-monospace,monospace" font-size="9.5" text-anchor="middle">00:${String(t).padStart(2,'0')}</text>`;
+    s+=`<line x1="${x(t)}" x2="${x(t)}" y1="${H-padB+4}" y2="${H-padB+8}" stroke="#3a3733"/>`;
+  }
+  s+=`<text x="${padL}" y="${H-8}" fill="#3f3c37" font-family="ui-monospace,monospace" font-size="9" letter-spacing="1.4">柱高 = 该镜头时长 / 秒</text>`;
+  document.getElementById('rhythm').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+})();
+
+/* ---------- audio chart ---------- */
+(function(){
+  const W=1000,H=250,padL=52,padR=16,padT=18,padB=34;
+  const x=t=>padL+(t/30)*(W-padL-padR);
+  const dbMin=-42,dbMax=-8;
+  const y=v=>H-padB-((v-dbMin)/(dbMax-dbMin))*(H-padT-padB);
+  let s='';
+  [-40,-30,-20,-10].forEach(v=>{
+    s+=`<line x1="${padL}" x2="${W-padR}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(236,231,220,.06)"/>`;
+    s+=`<text x="${padL-10}" y="${y(v)+3.5}" fill="#5d5a54" font-family="ui-monospace,monospace" font-size="9.5" text-anchor="end">${v}</text>`;
+  });
+  // cut ticks
+  CUTS.forEach(c=>{
+    s+=`<line x1="${x(c).toFixed(1)}" x2="${x(c).toFixed(1)}" y1="${padT-6}" y2="${padT+10}" stroke="rgba(236,231,220,.42)"/>`;
+    s+=`<line x1="${x(c).toFixed(1)}" x2="${x(c).toFixed(1)}" y1="${H-padB-10}" y2="${H-padB+6}" stroke="rgba(236,231,220,.18)"/>`;
+  });
+  // envelope
+  let pts=A.t.map((t,i)=>`${x(t).toFixed(1)},${y(Math.max(dbMin,Math.min(dbMax,A.db[i]))).toFixed(1)}`);
+  s+=`<polyline points="${pts.join(' ')}" fill="none" stroke="#c8582f" stroke-width="1.5"/>`;
+  s+=`<polygon points="${padL},${H-padB} ${pts.join(' ')} ${x(A.t[A.t.length-1])},${H-padB}" fill="#c8582f" opacity=".10"/>`;
+  // centroid (scaled to own axis)
+  const cmin=900,cmax=2600;
+  let cp=A.t.map((t,i)=>`${x(t).toFixed(1)},${(H-padB-((Math.min(cmax,Math.max(cmin,A.cent[i]))-cmin)/(cmax-cmin))*(H-padT-padB)).toFixed(1)}`);
+  s+=`<polyline points="${cp.join(' ')}" fill="none" stroke="#4e8885" stroke-width="1.1" stroke-dasharray="3 4" opacity=".85"/>`;
+  s+=`<text x="${x(3)}" y="${padT+4}" fill="#c8582f" font-family="ui-monospace,monospace" font-size="9" letter-spacing="1.2">PEAK −18.6 dB @ CUT</text>`;
+  s+=`<text x="${x(3)}" y="${padT+18}" fill="#6f6a62" font-family="ui-monospace,monospace" font-size="9" letter-spacing="1.2">MEDIAN −22.0 dB @ SHOT</text>`;
+  for(let t=0;t<=30;t+=5){
+    s+=`<text x="${x(t)}" y="${H-padB+22}" fill="#5d5a54" font-family="ui-monospace,monospace" font-size="9.5" text-anchor="middle">${String(t).padStart(2,'0')}s</text>`;
+  }
+  document.getElementById('audioc').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`;
+})();
+
+/* ---------- color strip ---------- */
+(function(){
+  const el=document.getElementById('colorstrip');
+  S.forEach(sh=>{
+    const d=document.createElement('div');
+    d.style.cssText=`flex:${sh.dur} 1 0;background:${sh.hex};position:relative;min-width:3px`;
+    d.title=`#${sh.i} ${sh.cn} ${sh.hex}`;
+    el.appendChild(d);
+  });
+  document.getElementById('coloraxis').innerHTML='<span>00:00</span><span>00:10</span><span>00:20</span><span>00:30</span>';
+})();
+
+/* ---------- shot grid ---------- */
+(function(){
+  const g=document.getElementById('shotgrid');
+  const names={1:'ACT I · 立规矩',2:'ACT II · 铺生活',3:'ACT III · 快切',4:'ACT IV · 落地'};
+  let last=0;
+  S.forEach(sh=>{
+    if(sh.act!==last){
+      last=sh.act;
+      g.insertAdjacentHTML('beforeend',`<div class="actlabel"><span class="t">${names[sh.act]} · ${sh.act===1?'1.16s':sh.act===2?'0.71s':sh.act===3?'0.33s':'2.17s'} 均长</span><span class="l"></span></div>`);
+    }
+    const el=document.createElement('div');
+    el.className='shot';
+    el.innerHTML=`<div class="thumb"><img src="assets/s${String(sh.i).padStart(2,'0')}.jpg" alt="${sh.cn}">
+      <span class="tcX">${String(Math.floor(sh.start/60)).padStart(2,'0')}:${sh.start.toFixed(2).padStart(5,'0')}</span>
+      <span class="tag2">${sh.tag}</span></div>
+      <div class="meta"><span class="cn">${sh.cn}</span><span class="dur">${sh.dur.toFixed(2)}s</span></div>`;
+    el.onclick=()=>{
+      const lb=document.getElementById('lb');
+      lb.querySelector('img').src=`assets/s${String(sh.i).padStart(2,'0')}.jpg`;
+      lb.querySelector('.cap').textContent=`#${String(sh.i).padStart(2,'0')}  ${sh.start.toFixed(2)}s → ${sh.end.toFixed(2)}s  ·  ${sh.dur.toFixed(2)}s  ·  ${sh.cn} / ${sh.en}  ·  ${sh.tag}`;
+      lb.classList.add('on');
+    };
+    g.appendChild(el);
+  });
+  document.getElementById('lb').onclick=e=>{e.currentTarget.classList.remove('on')};
+  addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('lb').classList.remove('on')});
+})();
+
+/* ---------- 8-up motif ---------- */
+(function(){
+  const picks=[2,3,8,16,18,19,22,45];
+  const caps={2:'团扇 · 扇面',3:'月洞门',8:'钟面',16:'露珠',18:'莲蓬',19:'藕孔',22:'面窝',45:'满月'};
+  const el=document.getElementById('eight');
+  picks.forEach(i=>{
+    el.insertAdjacentHTML('beforeend',`<figure><img src="assets/s${String(i).padStart(2,'0')}.jpg" alt="${caps[i]}"><figcaption>${caps[i]}</figcaption></figure>`);
+  });
+})();
+</script>
+</body>
+</html>
