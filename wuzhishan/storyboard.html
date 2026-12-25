@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一滴水的山 · 五指山 30 秒分镜台本</title>
+<style>
+  :root{
+    --bg:#0a0a0b; --panel:#111113; --ink:#ece7dc; --dim:#8b867c; --dim2:#5d5a54;
+    --line:rgba(236,231,220,.10); --line2:rgba(236,231,220,.055);
+    --mist:#9fb3ae; --green:#4e8885; --red:#c8582f; --night:#5a7fb5;
+    --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
+    --sans:"PingFang SC","Noto Sans CJK SC","Hiragino Sans GB",-apple-system,sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+       font-size:14.5px;line-height:1.8;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 40px}
+  header{padding:90px 0 54px}
+  .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--red);text-transform:uppercase}
+  h1{font-family:var(--serif);font-weight:400;font-size:clamp(38px,5.6vw,66px);line-height:1.15;
+     letter-spacing:.03em;margin:20px 0 8px}
+  .sub{font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--dim);margin-bottom:34px}
+  .meta{display:flex;flex-wrap:wrap;gap:34px;border-top:1px solid var(--line);padding-top:18px;
+        font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--dim2)}
+  .meta b{color:var(--dim);font-weight:400}
+  .brief{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line2);
+         border:1px solid var(--line2);margin:44px 0 0}
+  .brief div{background:var(--panel);padding:20px 22px 22px}
+  .brief h4{margin:0 0 8px;font-size:13px;font-weight:500;letter-spacing:.04em;color:#ded9ce}
+  .brief p{margin:0;font-size:12px;color:var(--dim);line-height:1.75}
+  .brief span{font-family:var(--mono);font-size:10px;color:var(--red);letter-spacing:.14em;display:block;margin-bottom:10px}
+
+  .bar{display:flex;gap:2px;height:48px;margin:46px 0 10px}
+  .bar i{position:relative;display:block;height:100%}
+  .barlab{display:flex;justify-content:space-between;font-family:var(--mono);
+          font-size:9.5px;letter-spacing:.1em;color:var(--dim2);margin-bottom:46px}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{position:sticky;top:0;background:#0a0a0b;text-align:left;font-family:var(--mono);
+           font-size:9.5px;letter-spacing:.16em;color:var(--dim2);font-weight:400;
+           padding:12px 12px 12px 0;border-bottom:1px solid var(--line);z-index:5}
+  tbody tr{border-bottom:1px solid var(--line2)}
+  tbody tr:hover{background:rgba(236,231,220,.022)}
+  td{padding:16px 12px 16px 0;vertical-align:top;color:#c7c2b7}
+  .no{font-family:var(--mono);font-size:11px;color:var(--dim2);width:38px}
+  .tc{font-family:var(--mono);font-size:10.5px;color:var(--dim);white-space:nowrap;width:96px;line-height:1.7}
+  .tc b{display:block;color:#ded9ce;font-weight:400;font-size:12px}
+  .pic{min-width:250px;color:#dcd7cc;line-height:1.7}
+  .pic em{display:block;font-style:normal;font-size:11.5px;color:var(--dim2);margin-top:5px}
+  .lens{width:150px;font-size:11.5px;color:var(--dim);line-height:1.65}
+  .snd{width:150px;font-size:11.5px;color:var(--dim);line-height:1.65}
+  .ttl{width:150px;font-family:var(--serif);font-size:13px;color:#e3ded2;letter-spacing:.04em;line-height:1.6}
+  .ttl small{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--dim2);margin-top:3px}
+  .ai{width:58px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;white-space:nowrap}
+  .a1{color:#7fae7a}.a2{color:#c9a34e}.a3{color:#c8582f}
+  .actrow td{background:#0d0d0f;padding:14px 12px 14px 0;border-bottom:1px solid var(--line)}
+  .actrow .at{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--red)}
+  .actrow .ak{font-family:var(--serif);font-size:17px;letter-spacing:.06em;margin-left:16px}
+  .actrow .am{font-size:11.5px;color:var(--dim);margin-left:18px}
+  footer{margin-top:70px;padding:34px 0 90px;border-top:1px solid var(--line);
+         font-size:12px;color:var(--dim2);line-height:1.95}
+  footer h4{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--dim);margin:0 0 12px;font-weight:400}
+  footer b{color:#b9b2a4;font-weight:400}
+  .legend{display:flex;gap:26px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin:16px 0 0}
+  @media (max-width:1000px){
+    .wrap{padding:0 20px}
+    .brief{grid-template-columns:1fr}
+    .lens,.snd{display:none}
+    table{font-size:12px}
+  }
+  @media print{
+    body{background:#fff;color:#111}
+    thead th{background:#fff}
+    .brief div{background:#fff}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">Shot List / 导演台本 v1</div>
+  <h1>一滴水的山</h1>
+  <div class="sub">THE MOUNTAIN OF ONE DROP ｜ 五指山 · 30 秒 · 36 镜</div>
+  <div class="meta">
+    <span>画幅 <b>9:16 竖版主 / 16:9 横版</b></span>
+    <span>帧率 <b>30fps</b></span>
+    <span>节奏 <b>1.50 / 0.85 / 0.47 / 1.80</b></span>
+    <span>转场 <b>全硬切 · 0 特效</b></span>
+    <span>旁白 <b>无</b></span>
+  </div>
+</header>
+
+<div class="brief">
+  <div>
+    <span>DIRECTION 01</span>
+    <h4>藏山</h4>
+    <p>全片只在两处给出五峰全貌：开头的雾中剪影（看不清）和水珠倒影里（看懂了）。中间 28 秒，观众一直在山里，却看不见山。</p>
+  </div>
+  <div>
+    <span>DIRECTION 02</span>
+    <h4>水作圆</h4>
+    <p>每一个圆都来自水：雨滴、叶尖水珠、涟漪、溪流石窝、椰子、竹杯、竹筒截面、梯田等高线、黎锦团纹、银项圈。</p>
+  </div>
+  <div>
+    <span>DIRECTION 03</span>
+    <h4>生活即节拍</h4>
+    <p>不用电子鼓。节拍来自织机咔哒、木杵捣米、竹竿相击、雨打芭蕉。剪辑点跟着这些声音走，误差不超过 1 帧。</p>
+  </div>
+</div>
+
+<div class="bar" id="bar"></div>
+<div class="barlab"><span>00:00</span><span>00:07.5</span><span>00:16</span><span>00:24.5</span><span>00:30</span></div>
+
+<table>
+  <thead>
+    <tr>
+      <th>#</th><th>时间码 / 时长</th><th>画面</th><th>景别 · 运镜 · 光线</th>
+      <th>声音</th><th>字幕</th><th>生成</th>
+    </tr>
+  </thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<footer>
+  <h4>生成难度说明</h4>
+  <span class="a1">★★★</span> 可直接 AI 生成，命中率高　
+  <span class="a2">★★</span> 需多次生成挑选（结构复杂或动态大）　
+  <span class="a3">★</span> 建议实拍或后期合成（人手、人物、建筑全貌）
+  <div class="legend">
+    <span>统计：★★★ 21 镜 ／ ★★ 9 镜 ／ ★ 6 镜</span>
+  </div>
+
+  <h4 style="margin-top:34px">制作路径</h4>
+  ① 36 张关键帧静帧 → ② 逐镜筛选与统一调色 → ③ 挑 12 个核心镜头做图生视频（每镜 4s，只用一种运镜）→ ④ 按台本时间码硬切、对齐声事件 → ⑤ 叠宋体双语标题 → ⑥ −14 LUFS 混音、30s 出片。<br>
+  <b>关键约束</b>：单镜头只允许一种运镜；所有圆必须落在画幅中轴附近、弧顶位于 1/3–1/2 高度；标题只压负空间；第 34 镜（水珠倒映五峰）是全片成败点，允许单独重做十次。
+</footer>
+
+</div>
+
+<script>
+const ACT = {
+  1:{name:'I 云与雾',k:'THE CLOUDS',m:'5 镜 · 均长 1.50s · 青白',c:'#9fb3ae'},
+  2:{name:'II 林与水',k:'THE FOREST',m:'10 镜 · 均长 0.85s · 墨绿',c:'#4e8885'},
+  3:{name:'III 人与纹',k:'THE PEOPLE',m:'18 镜 · 均长 0.47s · 朱红',c:'#c8582f'},
+  4:{name:'IV 一滴水',k:'ONE DROP',m:'3 镜 · 均长 1.80s · 墨蓝月白',c:'#5a7fb5'}
+};
+const SHOTS = [
+ [1,0.00,1.50,1,'云海漫过山脊，五峰只露出峰尖','藏山：全片第一次也是唯一一次远景','长焦 200mm · 大远景','固定 ＋ 极缓推','日出前 15 分 · 冷青','风 · 远雷','云海','SEA OF CLOUDS',2],
+ [2,1.50,1.50,1,'雨滴砸在芭蕉叶上，弹起，再落','全片第一个"圆"：给足 1.5 秒','微距 100mm · 特写','固定 ＋ 高速 120fps','阴天散射 · 柔','雨打芭蕉 · 单滴','雨','RAIN',1],
+ [3,3.00,1.50,1,'雾中的雨林栈道，尽头消失','没有人，只有路','广角 24mm · 全景','缓慢前移','晨雾 · 逆光丁达尔','脚步 · 水滴','雾径','THE MIST PATH',2],
+ [4,4.50,1.50,1,'仰拍树冠，光斑穿过叶片','鱼眼把树冠拍成穹顶','鱼眼 8mm · 仰拍','匀速升镜','正午顶光 · 硬','鸟 · 虫鸣','树冠','THE CANOPY',1],
+ [5,6.00,1.50,1,'桫椤的嫩芽卷成螺旋','螺旋＝圆的变体','微距 100mm · 特写','固定 ＋ 微呼吸','林下散射 · 暗','低频 · 呼吸感','桫椤','TREE FERN',1],
+
+ [6,7.50,0.85,2,'溪水冲过石头，形成水窝','第一个"水的圆"','35mm · 中景','贴水面平推','林间漏光','水声起 · 节奏化','溪','THE STREAM',1],
+ [7,8.35,0.85,2,'太平山瀑布从岩壁跌落','水帘成弧','长焦 135mm · 中远景','固定','背光 · 水雾发亮','瀑布轰鸣','瀑布','THE FALL',2],
+ [8,9.20,0.85,2,'红峡谷漂流艇冲下浪头，水花炸开','唯一的"动"','广角 24mm · 中景','跟拍','阴天 · 高对比','水花 · 惊呼（无人声词）','漂流','THE RAPIDS',2],
+ [9,10.05,0.85,2,'牙胡梯田的等高线层层收拢','人造的圆，第一次暗示人','无人机 70mm · 俯拍','缓慢横移','清晨斜光 · 金绿','风过稻田','牙胡','YAHU TERRACES',2],
+ [10,10.90,0.85,2,'水满茶园的芽尖，一颗露珠','茶＝山的味道','微距 100mm · 特写','固定 ＋ 微推','侧逆光 · 露珠发亮','极轻的风','水满茶','SHUIMAN TEA',1],
+ [11,11.75,0.85,2,'仰拍槟榔树冠，羽状叶放射','放射＝另一种圆','鱼眼 8mm · 仰拍','旋转 15°','顶光穿叶','叶响','槟榔','BETEL PALM',1],
+ [12,12.60,0.85,2,'菠萝蜜被切开，果肉一圈圈排开','圆形的果实，切面还是圆','50mm · 近景','固定','柔和顶光','刀入果肉','菠萝蜜','JACKFRUIT',1],
+ [13,13.45,0.85,2,'山兰稻穗低垂，风过','山兰＝黎族的粮','85mm · 近景','横移','逆光 · 穗子透光','风 · 稻穗摩擦','山兰','MOUNTAIN RICE',1],
+ [14,14.30,0.85,2,'溪石上一颗静止的水珠','水珠＝透镜（第 34 镜的预演）','微距 100mm · 大特写','固定','侧光 · 高光点','滴水回声','水珠','A DROP',1],
+ [15,15.15,0.85,2,'一整排叶片上的水珠串','雨林的"点阵"','微距 100mm · 特写','缓慢横移','散射 · 冷绿','细密雨声','叶脉','LEAF VEINS',1],
+
+ [16,16.00,0.47,3,'织锦机的梭子来回穿过经线','咔哒声＝第三段的节拍器','50mm · 近景','固定','窗光 · 侧','咔哒 · 咔哒','织','THE LOOM',3],
+ [17,16.47,0.47,3,'黎锦团纹平铺，人形纹与蛙纹','纹样里的圆，与本片同构','100mm · 微距','俯拍固定','均匀柔光','织机余音','黎锦','LI BROCADE',1],
+ [18,16.94,0.47,3,'老织娘的手，经纬在指间分开','第一次出现"手"','100mm · 微距','固定','侧逆光 · 手背纹理','呼吸 · 线摩擦','手','HANDS',3],
+ [19,17.41,0.47,3,'银项圈与银镯叠在深色衣襟上','银的圆','85mm · 近景','微推','点光 · 金属高光','银饰轻碰','银','SILVER',2],
+ [20,17.88,0.47,3,'从船型屋拱门内向外看雨林','对应参考片的月洞门','24mm · 中景','固定','门外亮 · 门内暗','雨声 · 屋内静','船型屋','THE BOAT HOUSE',3],
+ [21,18.35,0.47,3,'船型屋茅草顶的弧线，压住画面下沿','建筑的弧','35mm · 中景','缓摇','侧光 · 草茎发亮','风 · 草响','茅草','THATCH',3],
+ [22,18.82,0.47,3,'两根竹竿相击，交叉成 ∧','全片唯一一次非圆，用来破','50mm · 近景','固定 ＋ 高速','逆光 · 竹节高光','啪 · 啪','竹竿','BAMBOO POLES',3],
+ [23,19.29,0.47,3,'舞者的脚踝与裙摆从竹竿间穿过','只拍脚，不拍脸','35mm · 全景','低机位固定','侧光','啪 · 啪 · 笑声（远）','舞','THE DANCE',3],
+ [24,19.76,0.47,3,'黎歌老人的侧脸剪影，闭眼','唯一的人声，不翻译','85mm · 近景','固定','逆光 · 边缘光','黎歌单句','黎歌','THE SONG',3],
+ [25,20.23,0.47,3,'铜锣面，中央的太阳纹','铜的圆','100mm · 微距','俯拍固定','硬光 · 金属眩光','锣声余韵','铜锣','THE GONG',1],
+ [26,20.70,0.47,3,'独木鼓的鼓面与绷绳','鼓面圆','50mm · 近景','固定','侧光','闷鼓一声','独木鼓','THE DRUM',1],
+ [27,21.17,0.47,3,'山兰酒倒入竹杯，酒面晃动','琥珀色，全片唯一暖光','85mm · 特写','固定','逆光 · 液体透亮','倒酒声','山兰酒','RICE WINE',1],
+ [28,21.64,0.47,3,'三色饭（红黄黑）装在竹篾盘里','三个圆','50mm · 俯拍','固定','柔光','竹篾摩擦','三色饭','THREE-COLOUR RICE',1],
+ [29,22.11,0.47,3,'竹筒饭被劈开，热气涌出','蒸气＝呼吸','50mm · 近景','固定','侧逆光 · 热气发亮','劈竹 · 蒸汽','竹筒饭','BAMBOO RICE',1],
+ [30,22.58,0.47,3,'火塘里的炭火，红得发黑','情绪顶点·红','35mm · 近景','微推','火光照明 · 单光源','炭裂','火塘','THE HEARTH',2],
+ [31,23.05,0.47,3,'火星上升，穿过黑暗','火星＝上升的圆','85mm · 特写','固定','纯黑背景 · 点光','噼啪','火星','EMBERS',1],
+ [32,23.52,0.47,3,'夜雨林里的萤火虫群','光点＝活的圆','50mm · 中景','缓慢前移','纯黑 · 生物光','虫鸣 · 水声','萤','FIREFLIES',2],
+ [33,23.99,0.47,3,'雨林上空的银河','最后一个"大圆"','14mm · 超广','固定 ＋ 星空延时','无月夜','环境低频','星河','THE MILKY WAY',1],
+
+ [34,24.50,2.50,4,'叶尖悬着一颗水珠，球面里倒映着五峰','全片唯一一次"看见山"','微距 100mm · 大特写','极缓推 → 停','侧逆光 · 水珠成镜','一切静止，只剩呼吸','一滴水','ONE DROP',3],
+ [35,27.00,1.50,4,'水珠坠落，砸进水面，涟漪扩散','一声，然后静默','100mm · 特写','固定 ＋ 高速 240fps','顶部光 · 水面反光','叮 · 尾音拉长','落','THE FALL',2],
+ [36,28.50,1.50,4,'回到开场的云海，片名压上','闭环','长焦 200mm · 大远景','极缓拉','黎明 · 冷青转暖','余响 → 静默','五指山','WUZHISHAN',2]
+];
+
+const rows = document.getElementById('rows');
+const bar = document.getElementById('bar');
+let lastAct = 0;
+SHOTS.forEach((s)=>{
+  const [no,start,dur,act,pic,note,lens,move,light,snd,cn,en,ai] = s;
+  if(act!==lastAct){
+    lastAct=act;
+    const a=ACT[act];
+    rows.insertAdjacentHTML('beforeend',
+      `<tr class="actrow"><td colspan="7">
+        <span class="at">ACT ${['','I','II','III','IV'][act]}</span>
+        <span class="ak">${a.name.replace(/^[IV]+ /,'')}</span>
+        <span class="am">${a.m}</span>
+      </td></tr>`);
+  }
+  const cls = ai===1?'a1':ai===2?'a2':'a3';
+  const stars = ai===1?'★★★':ai===2?'★★':'★';
+  const barEl = document.createElement('i');
+  barEl.style.flex = dur;
+  barEl.style.background = ACT[act].c;
+  barEl.style.opacity = .82;
+  barEl.title = `#${no} ${cn} ${dur}s`;
+  bar.appendChild(barEl);
+
+  rows.insertAdjacentHTML('beforeend',`
+  <tr>
+    <td class="no">${String(no).padStart(2,'0')}</td>
+    <td class="tc"><b>${start.toFixed(2)}</b>${dur.toFixed(2)}s</td>
+    <td class="pic">${pic}<em>${note}</em></td>
+    <td class="lens">${lens}<br>${move}<br>${light}</td>
+    <td class="snd">${snd}</td>
+    <td class="ttl">${cn}<small>${en}</small></td>
+    <td class="ai ${cls}">${stars}</td>
+  </tr>`);
+});
+</script>
+</body>
+</html>
